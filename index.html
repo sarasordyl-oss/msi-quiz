@@ -1,0 +1,2979 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MentiMSI — Motorola Solutions Live Interactive Quiz</title>
+    <!-- Tailwind CSS -->
+    <script data-menti="1" src="https://cdn.tailwindcss.com"></script>
+    <!-- Real Scannable QR Code Generator -->
+    <script data-menti="1" src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Engine 1: PeerJS + TURNS over TLS Port 443 (Traverses Corporate Firewalls/VPN & 5G Symmetric NAT) -->
+    <script data-menti="1" src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Engine 2: Port-443 WebSocket Relay Signer -->
+    <script data-menti="1" src="https://cdn.jsdelivr.net/npm/nostr-tools@2.10.4/lib/nostr.bundle.js"></script>
+    <!-- Engine 3: Multi-Broker MQTT WSS Fallback -->
+    <script data-menti="1" src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <style id="appCustomStyles">
+        :root {
+            --msi-bg-deep: #050b16;
+            --msi-navy: #0a1528;
+            --msi-panel: #0f1e36;
+            --msi-blue: #0082f3;
+            --msi-cyan: #00c2ff;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--msi-bg-deep);
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(0, 130, 243, 0.16), transparent 42%),
+                radial-gradient(circle at 88% 90%, rgba(0, 194, 255, 0.11), transparent 42%),
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .bar-transition {
+            transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1), width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease;
+        }
+        @keyframes floatUpReaction {
+            0% {
+                transform: translateY(0) scale(0.75) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+                transform: translateY(-28px) scale(1.18) rotate(-6deg);
+            }
+            80% {
+                opacity: 0.92;
+                transform: translateY(-220px) scale(1) rotate(8deg);
+            }
+            100% {
+                transform: translateY(-280px) scale(0.85) rotate(-4deg);
+                opacity: 0;
+            }
+        }
+        .floating-reaction {
+            position: absolute;
+            bottom: 24px;
+            pointer-events: none;
+            z-index: 40;
+            font-size: 1.95rem;
+            filter: drop-shadow(0 6px 14px rgba(0, 194, 255, 0.35));
+            animation: floatUpReaction 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .msi-stage-card {
+            background:
+                radial-gradient(circle at 18% 15%, rgba(0, 130, 243, 0.14), transparent 48%),
+                radial-gradient(circle at 85% 82%, rgba(0, 194, 255, 0.09), transparent 45%),
+                linear-gradient(180deg, rgba(13, 25, 46, 0.96) 0%, rgba(8, 17, 32, 0.98) 100%);
+            box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+        }
+        .msi-glow-border {
+            border: 1px solid rgba(56, 189, 248, 0.22);
+        }
+        @keyframes pulsePop {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .voter-pill-anim {
+            animation: pulsePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.35);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- TOP NAVIGATION BAR (MOTOROLA SOLUTIONS MISSION-CRITICAL HEADER) -->
+    <header class="bg-[#07101f]/90 backdrop-blur-md border-b border-sky-500/20 sticky top-0 z-30 shadow-lg shadow-black/30">
+        <div class="max-w-[1480px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- Motorola Solutions Brand Identity -->
+            <div class="flex items-center gap-3">
+                <!-- Iconic Stylized Batwing M Crest -->
+                <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md shadow-sky-500/25 shrink-0 ring-2 ring-sky-400/40">
+                    <svg class="w-7 h-7 text-[#061020]" viewBox="0 0 64 64" fill="currentColor" aria-label="Motorola Solutions Emblem">
+                        <path d="M32 11L21.2 46.5h5.7l5.1-16.8 5.1 16.8h5.7L32 11zm-10.8 0L9.5 46.5h5.9l6.8-21.7 3.9 13.1h2.4L21.2 11zm21.6 0l-7.3 26.9h2.4l3.9-13.1 6.8 21.7h5.9L42.8 11z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-black text-base sm:text-lg tracking-tight text-white uppercase">
+                            MOTOROLA <span class="text-sky-400">SOLUTIONS</span>
+                        </span>
+                        <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                            MentiMSI Live
+                        </span>
+                    </div>
+                    <p id="headerSubtitle" class="text-[11px] text-slate-400 hidden md:block">
+                        Mission-Critical Interactive Quiz • Cloud Sync Port 443 (5G / Wi-Fi / Corporate VPN)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Workspace Mode Switcher -->
+            <nav id="workspaceModeNav" class="flex items-center bg-[#0d1a30] p-1 rounded-xl border border-slate-700/80 overflow-x-auto max-w-full">
+                <button onclick="setWorkspaceMode('presenter')" id="modeBtn-presenter" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                    <span data-i18n="modePresenter">Prezentacja</span>
+                </button>
+                <button onclick="setWorkspaceMode('split')" id="modeBtn-split" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="12" height="16" rx="2"/><rect x="17" y="6" width="5" height="14" rx="1.5"/></svg>
+                    <span data-i18n="modeSplit">Prezentacja + Telefon</span>
+                </button>
+                <button onclick="setWorkspaceMode('participant')" id="modeBtn-participant" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 18h.01"/></svg>
+                    <span data-i18n="modeParticipant">Uczestnik</span>
+                </button>
+                <button onclick="setWorkspaceMode('editor')" id="modeBtn-editor" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span data-i18n="modeEditor">Edytor</span>
+                </button>
+            </nav>
+
+            <!-- Right Utilities -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleLanguage()" id="langToggleBtn" class="px-2.5 py-1.5 rounded-xl border border-slate-700 bg-[#0f1d35] hover:bg-slate-800 text-xs font-bold text-slate-200 transition flex items-center gap-1.5 shadow-sm" title="Zmień język interfejsu / Switch UI language">
+                    <span>🌐</span>
+                    <span id="langBadge">PL</span>
+                </button>
+                <button onclick="openResetModal()" id="resetSessionBtn" class="px-2.5 py-1.5 rounded-xl border border-slate-700 bg-[#0f1d35] hover:bg-rose-950/70 hover:text-rose-300 hover:border-rose-500/40 text-xs font-semibold text-slate-300 transition flex items-center gap-1.5 shadow-sm" title="Resetuj wyniki głosowania">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <span class="hidden sm:inline" data-i18n="resetVotes">Resetuj</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-[1480px] w-full mx-auto p-3 sm:p-5 lg:p-6 flex flex-col">
+
+        <!-- LIVE WORKSPACE (Presenter + Participant Phone) -->
+        <div id="liveWorkspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- PRESENTER STAGE COLUMN -->
+            <section id="presenterCol" class="lg:col-span-8 flex flex-col gap-3">
+                <!-- Slide Canvas Card -->
+                <div class="msi-stage-card msi-glow-border relative flex-1 rounded-3xl p-5 sm:p-7 flex flex-col justify-between min-h-[560px] overflow-hidden">
+
+                    <!-- Decorative top accent bar -->
+                    <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#0082f3] via-[#00c2ff] to-indigo-500"></div>
+
+                    <!-- Floating Reactions Container -->
+                    <div id="reactionsLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-30"></div>
+
+                    <!-- Top Join Telemetry Banner -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800/90">
+                        <div class="flex flex-wrap items-center gap-2 bg-[#071122]/90 border border-slate-700/80 px-3.5 py-2 rounded-2xl">
+                            <span id="hostRelayDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Status połączenia chmurowego"></span>
+                            <span class="text-xs sm:text-sm text-slate-400 font-medium" data-i18n="goTo">Dołącz:</span>
+                            <span id="joinBannerUrl" class="text-xs sm:text-sm font-extrabold text-white tracking-tight underline decoration-sky-400 decoration-2">Kliknij „QR / Dołącz”</span>
+                            <span class="text-slate-700">|</span>
+                            <span class="text-xs sm:text-sm text-slate-400 font-medium" data-i18n="useCode">PIN:</span>
+                            <button onclick="copyJoinCode()" class="font-mono-tech text-xs sm:text-sm font-extrabold text-sky-300 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-2.5 py-0.5 rounded-lg tracking-wider transition flex items-center gap-1.5" title="Kopiuj kod PIN">
+                                <span id="bannerRoomCode">--- ---</span>
+                                <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            </button>
+                            <span id="connectedPeersBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                📱 0 online
+                            </span>
+                            <span id="relayCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700" title="Liczba aktywnych kanałów Port 443">
+                                ☁️ łączenie...
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <!-- Toggle Live Leaderboard Sidebar on Stage -->
+                            <button onclick="toggleLiveStandingsPanel()" id="toggleStandingsBtn" class="px-3 py-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition flex items-center gap-1.5" title="Pokaż/ukryj bieżący ranking graczy na slajdzie">
+                                <span>🏆</span>
+                                <span class="hidden sm:inline" data-i18n="liveLeadersBtn">Kto wygrywa</span>
+                            </button>
+
+                            <!-- QR Join Button -->
+                            <button onclick="openQrModal()" class="px-3 py-1.5 rounded-xl bg-[#0082f3] hover:bg-sky-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-sky-600/25">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M18 18h3v3h-3z"/><path d="M18 14h3"/></svg>
+                                <span>QR / Dołącz</span>
+                            </button>
+
+                            <!-- Timer Pill -->
+                            <button onclick="toggleTimer()" id="timerBtn" class="font-mono-tech px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 3h6"/></svg>
+                                <span id="timerDisplay">25s</span>
+                            </button>
+
+                            <!-- Slide Counter -->
+                            <span id="slideProgressBadge" class="font-mono-tech px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-extrabold tracking-wide">
+                                1 / 4
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Slide Stage Body -->
+                    <div id="presenterSlideBody" class="flex-1 flex flex-col justify-between py-4"></div>
+
+                    <!-- Bottom Slide Footer -->
+                    <div class="pt-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white text-[#061020] font-black text-[11px] shadow">M</span>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Motorola Solutions • Solving for Safer • Kraków R&amp;D</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="toggleChartLayout()" id="chartLayoutBtn" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5" title="Przełącz układ wykresu">
+                                <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                                <span id="chartLayoutLabel">Słupki</span>
+                            </button>
+
+                            <div class="flex items-center gap-1.5 bg-[#071122] border border-sky-500/30 text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-sm">
+                                <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span id="totalVotesBadge" class="font-mono-tech text-sky-300">0</span>
+                                <span data-i18n="votesLabel" class="font-medium text-slate-400">głosów</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRESENTER FLOATING CONTROL BAR -->
+                <div class="bg-[#0b1629]/95 rounded-2xl border border-slate-800 shadow-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevSlide()" id="prevSlideBtn" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none text-xs sm:text-sm font-bold text-slate-200 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+                            <span data-i18n="prevBtn">Wstecz</span>
+                        </button>
+                        <button onclick="nextSlide()" id="nextSlideBtn" class="px-4 py-2 rounded-xl bg-[#0082f3] hover:bg-sky-500 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-md shadow-sky-600/25">
+                            <span id="nextBtnLabel" data-i18n="nextBtn">Następne</span>
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+
+                    <div id="presenterQuizControls" class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleHideResults()" id="hideResultsBtn" class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-700/80 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span id="hideResultsLabel" data-i18n="hideResults">Ukryj wyniki</span>
+                        </button>
+
+                        <button onclick="toggleVotingLock()" id="lockVotingBtn" class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-700/80 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span id="lockVotingLabel" data-i18n="closeVoting">Zamknij głosowanie</span>
+                        </button>
+
+                        <button onclick="toggleRevealAnswer()" id="revealAnswerBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/25">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20 6 9 17l-5-5"/></svg>
+                            <span id="revealAnswerLabel" data-i18n="showAnswer">Pokaż odpowiedź</span>
+                        </button>
+
+                        <button onclick="simulateAudienceVotes()" id="simulateBtn" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 text-xs font-bold transition flex items-center gap-1.5" title="Symuluj głosy publiczności na żywo">
+                            <span>⚡</span>
+                            <span data-i18n="simulateAudience">+8 graczy (Demo)</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PARTICIPANT MOBILE PHONE VIEW (MSI TACTICAL HANDHELD THEME) -->
+            <aside id="participantCol" class="lg:col-span-4 flex flex-col items-center justify-start">
+                <div id="phoneFrameOuter" class="w-full max-w-[400px] bg-[#040912] rounded-[2.6rem] p-3 shadow-2xl border-4 border-slate-800/90 flex flex-col min-h-[610px] max-h-[780px] ring-1 ring-sky-500/20">
+                    <div id="phoneFrameNotch" class="w-28 h-5 bg-black rounded-full mx-auto mb-2 flex items-center justify-center border border-slate-800/70">
+                        <div class="w-10 h-1 rounded-full bg-slate-800"></div>
+                    </div>
+
+                    <div id="phoneFrameScreen" class="bg-[#0b1528] rounded-[1.95rem] flex-1 flex flex-col justify-between overflow-hidden relative border border-slate-800">
+                        <!-- Phone Top Status Bar -->
+                        <div class="px-4 py-3.5 bg-[#07101f] border-b border-slate-800 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-white text-[#061020] font-black text-xs flex items-center justify-center shadow">
+                                    M
+                                </span>
+                                <span class="font-extrabold text-xs tracking-wide uppercase text-white">MSI <span class="text-sky-400">LIVE</span></span>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 px-2.5 py-1 rounded-full">
+                                <span id="playerNameBadge" class="text-[11px] font-bold text-slate-300 truncate max-w-[105px]">Gość</span>
+                                <span class="text-slate-600">•</span>
+                                <span id="playerScoreBadge" class="font-mono-tech text-[11px] font-extrabold text-sky-400">0 pkt</span>
+                            </div>
+                        </div>
+
+                        <!-- Phone Dynamic Body -->
+                        <div id="participantBody" class="flex-1 p-5 overflow-y-auto flex flex-col justify-between"></div>
+
+                        <!-- Phone Reactions Bar -->
+                        <div class="px-4 py-3 bg-[#07101f] border-t border-slate-800 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline" data-i18n="reactLive">Reakcje:</span>
+                            <div class="flex items-center justify-around flex-1 gap-1">
+                                <button onclick="sendReaction('❤️')" class="w-9 h-9 rounded-full bg-slate-800/90 hover:bg-rose-500/20 border border-slate-700 active:scale-90 transition flex items-center justify-center text-base" title="Wyślij serce">❤️</button>
+                                <button onclick="sendReaction('👍')" class="w-9 h-9 rounded-full bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700 active:scale-90 transition flex items-center justify-center text-base" title="Lubię to">👍</button>
+                                <button onclick="sendReaction('🎉')" class="w-9 h-9 rounded-full bg-slate-800/90 hover:bg-amber-500/20 border border-slate-700 active:scale-90 transition flex items-center justify-center text-base" title="Świętuj">🎉</button>
+                                <button onclick="sendReaction('🚀')" class="w-9 h-9 rounded-full bg-slate-800/90 hover:bg-indigo-500/20 border border-slate-700 active:scale-90 transition flex items-center justify-center text-base" title="Rakieta">🚀</button>
+                                <button onclick="sendReaction('📡')" class="w-9 h-9 rounded-full bg-slate-800/90 hover:bg-emerald-500/20 border border-slate-700 active:scale-90 transition flex items-center justify-center text-base" title="Sygnał MSI">📡</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- SLIDE EDITOR WORKSPACE -->
+        <section id="editorWorkspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 bg-[#0b1629] rounded-3xl border border-slate-800 p-4 shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <h2 class="font-extrabold text-xs text-sky-400 uppercase tracking-widest" data-i18n="slidesHeader">Slajdy prezentacji</h2>
+                        <button onclick="addNewQuestionSlide()" class="px-3 py-1.5 rounded-xl bg-[#0082f3] hover:bg-sky-500 text-white text-xs font-bold transition flex items-center gap-1 shadow-sm">
+                            <span>+</span>
+                            <span data-i18n="addSlide">Dodaj pytanie</span>
+                        </button>
+                    </div>
+                    <div id="editorSlideList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-slate-400">
+                    <p data-i18n="editorTip">Wskazówka: Kliknij dowolne pytanie, aby zmienić jego treść, warianty odpowiedzi, poprawną odpowiedź lub notatkę historyczną MSI.</p>
+                </div>
+            </div>
+
+            <div id="editorFormContainer" class="lg:col-span-8 bg-[#0b1629] rounded-3xl border border-slate-800 p-6 shadow-xl"></div>
+        </section>
+
+    </main>
+
+    <!-- QR CODE & LIVE PHONE JOIN MODAL -->
+    <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-[#0c182d] rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-sky-500/30 relative my-auto text-slate-100">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
+                ✕
+            </button>
+
+            <div class="text-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold text-xs mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="webrtcModalStatus">Chmura MSI Port 443 aktywna</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-white mb-1" data-i18n="qrModalTitle">Dołącz do głosowania na żywo</h3>
+                <p id="qrModalSubtitle" class="text-xs text-slate-400 mb-4">Zeskanuj kod QR aparatem w telefonie lub otwórz link uczestnika.</p>
+
+                <!-- Sandbox Warning Banner (Shown ONLY inside private iframe preview) -->
+                <div id="sandboxNoticeBox" class="hidden mb-4 text-left bg-amber-950/60 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-100 space-y-2">
+                    <div class="font-extrabold flex items-center gap-1.5 text-amber-300">
+                        <span>📱</span>
+                        <span>Jak wpuścić uczestników z prawdziwych telefonów (30 sek.):</span>
+                    </div>
+                    <p class="text-amber-200/90 leading-relaxed">
+                        Ten podgląd działa w prywatnym oknie edytora. Aby telefony z zewnątrz mogły otworzyć quiz:
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-amber-100 font-medium">
+                        <li>Kliknij <strong>„Pobierz plik gry (.html)”</strong> poniżej.</li>
+                        <li>Wgraj pobrany plik <code class="bg-amber-900/70 px-1.5 py-0.5 rounded text-amber-200">index.html</code> na <strong>GitHub Pages</strong>.</li>
+                        <li>Otwórz swój adres <code class="bg-amber-900/70 px-1.5 py-0.5 rounded text-amber-200">https://...github.io/...</code> — kod QR połączy do 150+ telefonów jednocześnie!</li>
+                    </ol>
+                    <div class="pt-1 flex flex-wrap gap-2">
+                        <button onclick="downloadStandaloneHtml()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <span>⬇ Pobierz plik gry (.html)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Real Scannable QR Code Container -->
+                <div class="flex flex-col items-center justify-center">
+                    <div class="bg-white p-4 rounded-2xl border-4 border-sky-400/40 shadow-lg shadow-sky-500/10 inline-flex items-center justify-center min-w-[216px] min-h-[216px]">
+                        <div id="realQrCodeCanvas" class="flex items-center justify-center"></div>
+                    </div>
+                    <p id="qrEncodedUrlPreview" class="mt-2 text-[11px] text-slate-400 font-mono-tech break-all max-w-sm"></p>
+                </div>
+
+                <!-- Room PIN Code Display -->
+                <div class="mt-4 bg-[#07101f] rounded-2xl p-3.5 border border-slate-700/90 flex items-center justify-between gap-3">
+                    <div class="text-left">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="accessCode">KOD PIN POKOJU (LIVE)</p>
+                        <p id="modalRoomCodeDisplay" class="font-mono-tech text-2xl font-black text-sky-400 tracking-widest">--- ---</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="copyParticipantLink()" class="px-3 py-2 rounded-xl bg-[#0082f3] hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm">
+                            Kopiuj link uczestnika
+                        </button>
+                        <button onclick="regenerateRoomCode()" class="p-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition" title="Wygeneruj nowy kod PIN">
+                            🔄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Custom Public URL input -->
+                <div class="mt-3 text-left">
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Publiczny adres URL gry (automatyczny na GitHub Pages lub wklej własny):</label>
+                    <div class="flex gap-2">
+                        <input id="customHostUrlInput" type="url" placeholder="https://twoj-login.github.io/msi-quiz/"
+                            oninput="updateCustomPublicUrl(this.value)"
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-700 bg-[#07101f] text-xs font-medium text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <button onclick="downloadStandaloneHtml()" class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap" title="Pobierz gotowy plik index.html">
+                            ⬇ .html
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="closeQrModal()" class="mt-4 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition">
+                    Zamknij
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESET CONFIRMATION MODAL -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#0c182d] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-500/30 text-slate-100">
+            <h3 class="text-lg font-extrabold text-white mb-2" data-i18n="resetModalTitle">Zresetować wszystkie głosy?</h3>
+            <p class="text-xs text-slate-400 mb-5" data-i18n="resetModalDesc">Wszystkie oddane głosy, historia odpowiadających oraz punkty w rankingu zostaną wyzerowane. Pytania pozostaną bez zmian.</p>
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-slate-700 bg-slate-800 text-xs font-bold text-slate-300 hover:bg-slate-700 transition" data-i18n="cancelBtn">Anuluj</button>
+                <button onclick="confirmResetSession()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition" data-i18n="confirmResetBtn">Tak, wyzeruj wyniki</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-[#07101f] border border-sky-500/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-semibold flex items-center gap-2">
+        <span id="toastIcon">✅</span>
+        <span id="toastText">Skopiowano!</span>
+    </div>
+
+    <script id="appMainScript" data-menti="1">
+        /* =========================================================================
+           1. INTERNATIONALIZATION (PL / EN UI LABELS)
+           ========================================================================= */
+        const i18n = {
+            pl: {
+                modePresenter: "Prezentacja",
+                modeSplit: "Prezentacja + Telefon",
+                modeParticipant: "Uczestnik",
+                modeEditor: "Edytor",
+                resetVotes: "Resetuj",
+                goTo: "Dołącz:",
+                useCode: "PIN:",
+                votesLabel: "głosów",
+                liveLeadersBtn: "Kto wygrywa",
+                prevBtn: "Wstecz",
+                nextBtn: "Następne",
+                leaderboardBtn: "Podium końcowe 🏆",
+                hideResults: "Ukryj wykres",
+                showResults: "Pokaż wykres",
+                closeVoting: "Zamknij głosowanie",
+                openVoting: "Otwórz głosowanie",
+                showAnswer: "Pokaż odpowiedź",
+                hideAnswer: "Ukryj odpowiedź",
+                simulateAudience: "+8 graczy (Demo)",
+                reactLive: "Reakcje:",
+                slidesHeader: "Slajdy prezentacji",
+                addSlide: "Dodaj pytanie",
+                editorTip: "Wskazówka: Kliknij dowolne pytanie, aby zmienić jego treść, warianty odpowiedzi, poprawną odpowiedź lub notatkę historyczną MSI.",
+                qrModalTitle: "Dołącz do głosowania na żywo",
+                accessCode: "KOD PIN POKOJU (LIVE)",
+                resetModalTitle: "Zresetować wszystkie głosy?",
+                resetModalDesc: "Wszystkie oddane głosy, historia odpowiadających oraz punkty w rankingu zostaną wyzerowane. Pytania pozostaną bez zmian.",
+                cancelBtn: "Anuluj",
+                confirmResetBtn: "Tak, wyzeruj wyniki",
+                resultsHiddenMsg: "Wykres ukryty podczas zbierania głosów",
+                resultsHiddenSub: "Prowadzący odsłoni odpowiedzi po zakończeniu odliczania",
+                votingClosedBadge: "Głosowanie zamknięte",
+                historicalContext: "Motorola Solutions • Kontekst Historyczny",
+                pickOptionPrompt: "Wybierz jedną poprawną odpowiedź:",
+                voteSubmittedTitle: "Meldunek odebrany — głos zapisany!",
+                waitingForReveal: "Obserwuj główny ekran. Za chwilę prowadzący odsłoni poprawną odpowiedź i aktualnych liderów...",
+                correctFeedback: "Celnie! Poprawna odpowiedź.",
+                wrongFeedback: "Tym razem inna odpowiedź — sprawdź kontekst na ekranie.",
+                leaderboardTitle: "Klasyfikacja Końcowa • Motorola Solutions",
+                leaderboardSubtitle: "Podsumowanie punktów i znajomości historii oraz ekosystemu MSI",
+                liveRankingHeader: "KTO WYGRYWA NA ŻYWO",
+                alreadyVotedHeader: "Odpowiedzieli w tej rundzie",
+                correctVotersHeader: "Poprawnie odpowiedzieli",
+                noPlayersYet: "Czekamy na pierwsze głosy uczestników..."
+            },
+            en: {
+                modePresenter: "Presenter",
+                modeSplit: "Presenter + Phone",
+                modeParticipant: "Participant",
+                modeEditor: "Editor",
+                resetVotes: "Reset",
+                goTo: "Join:",
+                useCode: "PIN:",
+                votesLabel: "votes",
+                liveLeadersBtn: "Live Leaders",
+                prevBtn: "Previous",
+                nextBtn: "Next",
+                leaderboardBtn: "Final Podium 🏆",
+                hideResults: "Hide chart",
+                showResults: "Show chart",
+                closeVoting: "Close voting",
+                openVoting: "Open voting",
+                showAnswer: "Reveal answer",
+                hideAnswer: "Hide answer",
+                simulateAudience: "+8 players (Demo)",
+                reactLive: "React:",
+                slidesHeader: "Presentation Slides",
+                addSlide: "Add question",
+                editorTip: "Tip: Click any question to edit its wording, options, correct answer, or MSI historical context note.",
+                qrModalTitle: "Join the live poll",
+                accessCode: "LIVE ROOM PIN CODE",
+                resetModalTitle: "Reset all session votes?",
+                resetModalDesc: "All submitted votes, voter names, and leaderboard scores will be cleared. Questions remain intact.",
+                cancelBtn: "Cancel",
+                confirmResetBtn: "Yes, reset votes",
+                resultsHiddenMsg: "Chart hidden while collecting votes",
+                resultsHiddenSub: "The presenter will reveal results once votes are locked",
+                votingClosedBadge: "Voting closed",
+                historicalContext: "Motorola Solutions • Historical Context",
+                pickOptionPrompt: "Select one correct answer:",
+                voteSubmittedTitle: "Transmission received — vote locked!",
+                waitingForReveal: "Watch the main stage while the presenter reveals the correct answer and live standings...",
+                correctFeedback: "Spot on! Correct answer.",
+                wrongFeedback: "Not quite — check the historical note on stage.",
+                leaderboardTitle: "Final Standings • Motorola Solutions",
+                leaderboardSubtitle: "Summary of points and Motorola Solutions heritage knowledge",
+                liveRankingHeader: "LIVE STANDINGS • TOP LEADERS",
+                alreadyVotedHeader: "Locked in this round",
+                correctVotersHeader: "Answered correctly",
+                noPlayersYet: "Waiting for first participant votes..."
+            }
+        };
+
+        // Motorola Solutions Mission-Critical High-Contrast Bar Palette
+        const BAR_PALETTE = [
+            {
+                gradient: "linear-gradient(180deg, #38bdf8 0%, #0082f3 100%)",
+                horizGradient: "linear-gradient(90deg, #0082f3 0%, #38bdf8 100%)",
+                badge: "bg-[#0082f3] text-white border-sky-400/50",
+                pill: "bg-sky-500/15 text-sky-200 border-sky-400/30"
+            },
+            {
+                gradient: "linear-gradient(180deg, #2dd4bf 0%, #0891b2 100%)",
+                horizGradient: "linear-gradient(90deg, #0891b2 0%, #2dd4bf 100%)",
+                badge: "bg-cyan-600 text-white border-cyan-400/50",
+                pill: "bg-cyan-500/15 text-cyan-200 border-cyan-400/30"
+            },
+            {
+                gradient: "linear-gradient(180deg, #a78bfa 0%, #6366f1 100%)",
+                horizGradient: "linear-gradient(90deg, #6366f1 0%, #a78bfa 100%)",
+                badge: "bg-indigo-600 text-white border-indigo-400/50",
+                pill: "bg-indigo-500/15 text-indigo-200 border-indigo-400/30"
+            },
+            {
+                gradient: "linear-gradient(180deg, #fbbf24 0%, #d97706 100%)",
+                horizGradient: "linear-gradient(90deg, #d97706 0%, #fbbf24 100%)",
+                badge: "bg-amber-600 text-white border-amber-400/50",
+                pill: "bg-amber-500/15 text-amber-200 border-amber-400/30"
+            },
+            {
+                gradient: "linear-gradient(180deg, #f472b6 0%, #db2777 100%)",
+                horizGradient: "linear-gradient(90deg, #db2777 0%, #f472b6 100%)",
+                badge: "bg-pink-600 text-white border-pink-400/50",
+                pill: "bg-pink-500/15 text-pink-200 border-pink-400/30"
+            }
+        ];
+
+        const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+        /* =========================================================================
+           2. DEFAULT MOTOROLA SOLUTIONS QUIZ QUESTIONS
+           ========================================================================= */
+        function getDefaultSlides() {
+            return [
+                {
+                    id: "msi-q1",
+                    question: "When was Motorola founded?",
+                    options: ["1918", "1928", "1938", "1947"],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    voters: [], // Array of { id, name, optionIndex, pts }
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "Founded on September 25, 1928 in Chicago by brothers Paul and Joseph Galvin as Galvin Manufacturing Corporation (starting with $565 in working capital and 5 employees). The 'Motorola' brand was introduced in 1930."
+                },
+                {
+                    id: "msi-q2",
+                    question: "Since when has MSI been in Poland?",
+                    options: ["1993", "1998", "2004", "2011"],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    voters: [],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "Motorola established its Software & R&D Center in Kraków in 1998 (preceded by sales presence in Warsaw in the early 1990s). Today, Kraków is one of Motorola Solutions' largest global R&D engineering hubs."
+                },
+                {
+                    id: "msi-q3",
+                    question: "What was our first product?",
+                    options: [
+                        "Car radio (Motorola 5T71)",
+                        "Battery eliminator",
+                        "Handie-Talkie SCR536",
+                        "Walkie-Talkie SCR300"
+                    ],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    voters: [],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "Galvin Manufacturing's very first product in 1928 was a 'battery eliminator' — a power converter allowing battery-powered household radios to run directly on standard domestic electricity."
+                },
+                {
+                    id: "msi-q4",
+                    question: "What happened in 2011 in the context of the company's development?",
+                    options: [
+                        "Launch of the first cellular phone DynaTAC",
+                        "Opening of the R&D center in Kraków",
+                        "Split into Motorola Solutions (MSI) and Motorola Mobility",
+                        "Acquisition of Symbol Technologies"
+                    ],
+                    correctIndex: 2,
+                    votes: [0, 0, 0, 0],
+                    voters: [],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "On January 4, 2011, Motorola, Inc. officially divided into two independent public companies: Motorola Solutions (MSI — mission-critical communications, command center software & video security) and Motorola Mobility."
+                }
+            ];
+        }
+
+        /* =========================================================================
+           3. STATE & HIGH-CAPACITY TRIPLE-ENGINE PORT-443 CLOUD SYNC
+           ========================================================================= */
+        const STORAGE_KEY = "menti_msi_state_v7";
+        // Cap direct 1-to-1 WebRTC channels on host so laptop CPU stays cool even with 150+ players
+        // (All additional players communicate seamlessly via Port-443 WSS Relays & MQTT Pub/Sub)
+        const MAX_DIRECT_WEBRTC_PEERS = 35;
+
+        const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("menti_msi_live_channel_v7") : null;
+
+        function generateSixDigitPin() {
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function formatPin(pin) {
+            const clean = String(pin || "").replace(/\D/g, "");
+            return clean.length === 6 ? `${clean.slice(0, 3)} ${clean.slice(3)}` : clean;
+        }
+
+        let appState = {
+            lang: "pl",
+            mode: window.innerWidth >= 1024 ? "split" : "presenter",
+            isDedicatedParticipantUrl: false,
+            showLiveStandings: true,
+            roomCode: generateSixDigitPin(),
+            customPublicUrl: "",
+            chartLayout: "vertical",
+            currentSlideIndex: 0,
+            editorSelectedIndex: 0,
+            slides: getDefaultSlides(),
+            leaderboard: [] // Array of { id, name, score, lastGain, lastSlideId, isBot }
+        };
+
+        let localPlayer = {
+            id: "p_" + Math.random().toString(36).slice(2, 10),
+            name: "",
+            joined: false,
+            joinedRoom: "",
+            score: 0,
+            answers: {}
+        };
+
+        const PEER_ICE_CONFIG = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:openrelay.metered.ca:80" },
+                {
+                    urls: "turn:openrelay.metered.ca:80",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                },
+                {
+                    urls: "turn:openrelay.metered.ca:443",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                },
+                {
+                    urls: "turn:openrelay.metered.ca:443?transport=tcp",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                },
+                {
+                    urls: "turns:openrelay.metered.ca:443?transport=tcp",
+                    username: "openrelayproject",
+                    credential: "openrelayproject"
+                }
+            ],
+            iceCandidatePoolSize: 4
+        };
+
+        const PORT_443_WS_RELAYS = [
+            "wss://nos.lol",
+            "wss://relay.damus.io",
+            "wss://relay.primal.net"
+        ];
+
+        const ACTIVE_MQTT_BROKERS = [
+            "wss://broker.emqx.io:8084/mqtt",
+            "wss://broker.hivemq.com:8884/mqtt"
+        ];
+
+        let nostrSecretKey = null;
+        let activeWsSockets = [];
+        let cloudMqttClients = [];
+        let hostPeer = null;
+        let hostPeerRetryTimer = null;
+        let peerConnections = new Map();
+        let clientPeer = null;
+        let clientPeerConn = null;
+        let isPeerServerOpen = false;
+        let hostHeartbeatTimer = null;
+        let seenMsgIds = new Set();
+        let activeParticipants = new Map();
+        let votedPlayersBySlide = {};
+        let clientConnStatus = "idle";
+        let clientConnectTimeout = null;
+        let latestSyncSeq = 0;
+        let stateSyncSeq = Date.now();
+        let cloudBroadcastTimer = null;
+
+        let timerInterval = null;
+        let timerSeconds = 25;
+        let timerRunning = false;
+
+        function ensureSlideVotersArray(slides) {
+            if (!Array.isArray(slides)) return;
+            slides.forEach(s => {
+                if (!Array.isArray(s.voters)) s.voters = [];
+                if (!Array.isArray(s.votes)) s.votes = s.options.map(() => 0);
+            });
+        }
+
+        function getNostrSecretKey() {
+            if (!nostrSecretKey && typeof window.NostrTools !== "undefined" && window.NostrTools.generateSecretKey) {
+                nostrSecretKey = window.NostrTools.generateSecretKey();
+            }
+            return nostrSecretKey;
+        }
+
+        function countConnectedRelays() {
+            const peerOpen = (isPeerServerOpen || (clientPeer && clientPeer.open)) ? 1 : 0;
+            const wsOpen = activeWsSockets.filter(ws => ws && ws.readyState === WebSocket.OPEN).length;
+            const mqttOpen = cloudMqttClients.filter(c => c && c.connected).length;
+            return peerOpen + wsOpen + mqttOpen;
+        }
+
+        function t(key) {
+            return (i18n[appState.lang] && i18n[appState.lang][key]) || key;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function isSandboxedEnvironment() {
+            const proto = window.location.protocol;
+            const host = window.location.hostname || "";
+            if (proto === "about:" || proto === "blob:" || proto === "file:" || proto === "data:") return true;
+            if (!host || host.includes("usercontent.goog") || (host.includes("localhost") && window.frameElement)) return true;
+            return false;
+        }
+
+        function getEffectiveBaseUrl() {
+            const custom = (appState.customPublicUrl || "").trim();
+            if (custom && /^https?:\/\//i.test(custom)) {
+                return custom.split("?")[0].split("#")[0];
+            }
+            if (!isSandboxedEnvironment()) {
+                return window.location.origin + window.location.pathname;
+            }
+            return "";
+        }
+
+        function getParticipantJoinUrl() {
+            const base = getEffectiveBaseUrl();
+            const cleanPin = String(appState.roomCode).replace(/\D/g, "");
+            if (base) {
+                const sep = base.includes("?") ? "&" : "?";
+                return `${base}${sep}room=${cleanPin}&mode=participant`;
+            }
+            return `https://app.netlify.com/drop#kod-pin-${cleanPin}`;
+        }
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+                        appState.slides = parsed.slides;
+                        ensureSlideVotersArray(appState.slides);
+                        appState.currentSlideIndex = Math.min(parsed.currentSlideIndex || 0, parsed.slides.length);
+                        appState.leaderboard = Array.isArray(parsed.leaderboard) ? parsed.leaderboard : [];
+                        appState.chartLayout = parsed.chartLayout || "vertical";
+                        if (typeof parsed.showLiveStandings === "boolean") {
+                            appState.showLiveStandings = parsed.showLiveStandings;
+                        }
+                        if (parsed.roomCode) appState.roomCode = parsed.roomCode;
+                        if (parsed.customPublicUrl) appState.customPublicUrl = parsed.customPublicUrl;
+                    }
+                }
+                const savedPlayer = sessionStorage.getItem("menti_msi_player_v7");
+                if (savedPlayer) {
+                    localPlayer = { ...localPlayer, ...JSON.parse(savedPlayer) };
+                }
+            } catch (e) {
+                console.warn("State load fallback:", e);
+            }
+        }
+
+        function getSyncPayload() {
+            return {
+                roomCode: String(appState.roomCode).replace(/\D/g, ""),
+                slides: appState.slides,
+                currentSlideIndex: appState.currentSlideIndex,
+                leaderboard: appState.leaderboard,
+                chartLayout: appState.chartLayout,
+                showLiveStandings: appState.showLiveStandings,
+                timerRunning,
+                timerSeconds
+            };
+        }
+
+        function getCloudSyncPayload() {
+            stateSyncSeq++;
+            const sortedLeaders = [...appState.leaderboard]
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 60);
+
+            return {
+                seq: stateSyncSeq,
+                roomCode: String(appState.roomCode).replace(/\D/g, ""),
+                currentSlideIndex: appState.currentSlideIndex,
+                chartLayout: appState.chartLayout,
+                timerRunning,
+                timerSeconds,
+                slides: appState.slides.map((s, idx) => ({
+                    id: s.id,
+                    question: s.question,
+                    options: s.options,
+                    correctIndex: s.correctIndex,
+                    votes: s.votes,
+                    // Keep voters list compact over the air (latest 40 voters on active slide)
+                    voters: idx === appState.currentSlideIndex ? (s.voters || []).slice(-40) : [],
+                    revealed: s.revealed,
+                    resultsHidden: s.resultsHidden,
+                    votingLocked: s.votingLocked,
+                    explanation: idx === appState.currentSlideIndex ? (s.explanation || "") : ""
+                })),
+                leaderboard: sortedLeaders
+            };
+        }
+
+        function persistAndBroadcast(immediateCloud = false) {
+            try {
+                const payload = getSyncPayload();
+                if (!appState.isDedicatedParticipantUrl) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        ...payload,
+                        customPublicUrl: appState.customPublicUrl
+                    }));
+                }
+                sessionStorage.setItem("menti_msi_player_v7", JSON.stringify(localPlayer));
+
+                if (syncChannel && !appState.isDedicatedParticipantUrl) {
+                    syncChannel.postMessage({ type: "STATE_SYNC", payload });
+                }
+
+                if (!appState.isDedicatedParticipantUrl) {
+                    scheduleCloudStateBroadcast(immediateCloud);
+                }
+            } catch (e) {
+                console.warn("Storage sync warning:", e);
+            }
+        }
+
+        if (syncChannel) {
+            syncChannel.onmessage = (event) => {
+                if (!event.data) return;
+                if (event.data.type === "STATE_SYNC") {
+                    applyIncomingSyncPayload(event.data.payload);
+                    renderAll();
+                } else if (event.data.type === "REACTION") {
+                    spawnFloatingEmoji(event.data.emoji);
+                } else if (event.data.type === "LOCAL_TAB_VOTE" && !appState.isDedicatedParticipantUrl) {
+                    handleIncomingPlayerVote(event.data.voteData);
+                } else if (event.data.type === "LOCAL_TAB_JOIN" && !appState.isDedicatedParticipantUrl) {
+                    registerPlayerOnLeaderboard(event.data.playerId, event.data.name);
+                }
+            };
+        }
+
+        /* =========================================================================
+           3B. TRIPLE-ENGINE TRANSPORT (PEERJS TURNS:443 + WSS:443 + MQTT WSS)
+           ========================================================================= */
+        function getHostPeerId(pin) {
+            return `mentimsi-v6-host-${pin}`;
+        }
+        function getRoomTag(pin) {
+            return `mentimsi_v6_room_${pin}`;
+        }
+        function getMqttStateTopic(pin) {
+            return `mentimsi/v6/room/${pin}/state`;
+        }
+        function getMqttEventTopic(pin) {
+            return `mentimsi/v6/room/${pin}/events`;
+        }
+
+        function createPacket(type, extra = {}) {
+            return {
+                v: 7,
+                msgId: "m_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
+                senderId: localPlayer.id,
+                ts: Date.now(),
+                type,
+                ...extra
+            };
+        }
+
+        function shouldProcessPacket(pkt) {
+            if (!pkt || typeof pkt !== "object" || !pkt.msgId || !pkt.type) return false;
+            if (seenMsgIds.has(pkt.msgId)) return false;
+            seenMsgIds.add(pkt.msgId);
+            if (seenMsgIds.size > 1200) {
+                const oldest = seenMsgIds.values().next().value;
+                seenMsgIds.delete(oldest);
+            }
+            return true;
+        }
+
+        function closeCloudConnections() {
+            if (hostHeartbeatTimer) {
+                clearInterval(hostHeartbeatTimer);
+                hostHeartbeatTimer = null;
+            }
+            if (hostPeerRetryTimer) {
+                clearTimeout(hostPeerRetryTimer);
+                hostPeerRetryTimer = null;
+            }
+            isPeerServerOpen = false;
+            peerConnections.forEach(conn => {
+                try { conn.close(); } catch (e) {}
+            });
+            peerConnections.clear();
+
+            if (hostPeer) {
+                try { hostPeer.destroy(); } catch (e) {}
+                hostPeer = null;
+            }
+            if (clientPeerConn) {
+                try { clientPeerConn.close(); } catch (e) {}
+                clientPeerConn = null;
+            }
+            if (clientPeer) {
+                try { clientPeer.destroy(); } catch (e) {}
+                clientPeer = null;
+            }
+
+            activeWsSockets.forEach(ws => {
+                try {
+                    ws.onclose = null;
+                    ws.close();
+                } catch (e) {}
+            });
+            activeWsSockets = [];
+
+            cloudMqttClients.forEach(c => {
+                try { c.end(true); } catch (e) {}
+            });
+            cloudMqttClients = [];
+
+            if (clientConnectTimeout) {
+                clearTimeout(clientConnectTimeout);
+                clientConnectTimeout = null;
+            }
+        }
+
+        function buildSignedNostrEvent(cleanPin, pkt) {
+            const sk = getNostrSecretKey();
+            if (!sk || typeof window.NostrTools === "undefined") return null;
+            try {
+                return window.NostrTools.finalizeEvent({
+                    kind: 1,
+                    created_at: Math.floor(Date.now() / 1000),
+                    tags: [["t", getRoomTag(cleanPin)]],
+                    content: JSON.stringify(pkt)
+                }, sk);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function publishOverPort443Relays(cleanPin, pkt) {
+            const signedEv = buildSignedNostrEvent(cleanPin, pkt);
+            if (!signedEv) return;
+            const frame = JSON.stringify(["EVENT", signedEv]);
+            activeWsSockets.forEach(ws => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    try { ws.send(frame); } catch (e) {}
+                }
+            });
+        }
+
+        function publishPacketEverywhere(cleanPin, pkt, isStateSync = false) {
+            shouldProcessPacket(pkt);
+
+            peerConnections.forEach(conn => {
+                if (conn && conn.open) {
+                    try { conn.send(pkt); } catch (e) {}
+                }
+            });
+            if (clientPeerConn && clientPeerConn.open) {
+                try { clientPeerConn.send(pkt); } catch (e) {}
+            }
+
+            publishOverPort443Relays(cleanPin, pkt);
+
+            const json = JSON.stringify(pkt);
+            const topic = isStateSync ? getMqttStateTopic(cleanPin) : getMqttEventTopic(cleanPin);
+            const opts = isStateSync ? { qos: 0, retain: true } : { qos: 0, retain: false };
+            cloudMqttClients.forEach(client => {
+                if (client && client.connected) {
+                    try { client.publish(topic, json, opts); } catch (e) {}
+                }
+            });
+        }
+
+        function connectPort443RelayPool(cleanPin, onPacketCallback, onAnyRelayOpen) {
+            const roomTag = getRoomTag(cleanPin);
+            const subId = "sub_" + cleanPin + "_" + Math.random().toString(36).slice(2, 6);
+
+            PORT_443_WS_RELAYS.forEach(relayUrl => {
+                let ws;
+                try {
+                    ws = new WebSocket(relayUrl);
+                } catch (e) {
+                    return;
+                }
+                activeWsSockets.push(ws);
+
+                ws.onopen = () => {
+                    updateNetworkBadges();
+                    const since = Math.floor(Date.now() / 1000) - 7200;
+                    try {
+                        ws.send(JSON.stringify([
+                            "REQ",
+                            subId,
+                            { kinds: [1], "#t": [roomTag], since, limit: 35 }
+                        ]));
+                    } catch (e) {}
+                    if (onAnyRelayOpen) onAnyRelayOpen(ws);
+                };
+
+                ws.onmessage = (msg) => {
+                    try {
+                        const arr = JSON.parse(msg.data);
+                        if (Array.isArray(arr) && arr[0] === "EVENT" && arr[2] && arr[2].content) {
+                            const pkt = JSON.parse(arr[2].content);
+                            onPacketCallback(pkt);
+                        }
+                    } catch (e) {}
+                };
+
+                ws.onclose = () => updateNetworkBadges();
+                ws.onerror = () => updateNetworkBadges();
+            });
+        }
+
+        function scheduleCloudStateBroadcast(immediate = false) {
+            if (appState.isDedicatedParticipantUrl) return;
+            const cleanPin = String(appState.roomCode).replace(/\D/g, "");
+            if (cleanPin.length !== 6) return;
+
+            if (immediate) {
+                if (cloudBroadcastTimer) {
+                    clearTimeout(cloudBroadcastTimer);
+                    cloudBroadcastTimer = null;
+                }
+                const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                publishPacketEverywhere(cleanPin, pkt, true);
+                return;
+            }
+
+            // Debounce rapid incoming votes (220ms) so 100+ simultaneous votes batch cleanly
+            if (cloudBroadcastTimer) clearTimeout(cloudBroadcastTimer);
+            cloudBroadcastTimer = setTimeout(() => {
+                cloudBroadcastTimer = null;
+                const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                publishPacketEverywhere(cleanPin, pkt, true);
+            }, 220);
+        }
+
+        function applyIncomingSyncPayload(incoming) {
+            if (!incoming || !Array.isArray(incoming.slides)) return;
+            appState.slides = incoming.slides;
+            ensureSlideVotersArray(appState.slides);
+            appState.currentSlideIndex = incoming.currentSlideIndex || 0;
+            appState.leaderboard = Array.isArray(incoming.leaderboard) ? incoming.leaderboard : [];
+            if (incoming.chartLayout) appState.chartLayout = incoming.chartLayout;
+            if (incoming.roomCode) appState.roomCode = incoming.roomCode;
+            timerRunning = !!incoming.timerRunning;
+            timerSeconds = incoming.timerSeconds || 25;
+        }
+
+        function handlePresenterIncomingPacket(pkt) {
+            if (!pkt || pkt.senderId === localPlayer.id) return;
+            if (pkt.ts && (Date.now() - pkt.ts > 60000)) return;
+            if (!shouldProcessPacket(pkt)) return;
+
+            if (pkt.type === "PLAYER_JOIN") {
+                activeParticipants.set(pkt.playerId, { name: pkt.name || "Uczestnik", lastSeen: Date.now() });
+                registerPlayerOnLeaderboard(pkt.playerId, pkt.name || "Uczestnik", false);
+                scheduleCloudStateBroadcast(false);
+                updateNetworkBadges();
+                showToast("📡", `${pkt.name || "Uczestnik"} połączył(a) się z pokojem!`);
+            } else if (pkt.type === "REQUEST_STATE") {
+                scheduleCloudStateBroadcast(false);
+            } else if (pkt.type === "PLAYER_VOTE") {
+                if (pkt.playerId) {
+                    activeParticipants.set(pkt.playerId, { name: pkt.name || "Uczestnik", lastSeen: Date.now() });
+                }
+                handleIncomingPlayerVote(pkt);
+            } else if (pkt.type === "REACTION" && pkt.emoji) {
+                spawnFloatingEmoji(pkt.emoji);
+            }
+        }
+
+        function startPresenterPeerJsEngine(cleanPin, attempt = 0) {
+            if (typeof Peer === "undefined" || appState.isDedicatedParticipantUrl) return;
+            try {
+                if (hostPeer) {
+                    try { hostPeer.destroy(); } catch (e) {}
+                    hostPeer = null;
+                }
+                hostPeer = new Peer(getHostPeerId(cleanPin), {
+                    debug: 1,
+                    config: PEER_ICE_CONFIG
+                });
+
+                hostPeer.on("open", () => {
+                    isPeerServerOpen = true;
+                    updateNetworkBadges();
+                });
+
+                hostPeer.on("connection", (conn) => {
+                    // Guard host WebRTC pool for large auditoriums (>35 players automatically use WSS/MQTT pub-sub)
+                    if (peerConnections.size >= MAX_DIRECT_WEBRTC_PEERS) {
+                        conn.on("open", () => {
+                            const syncPkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                            try { conn.send(syncPkt); } catch (e) {}
+                            setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+                        });
+                        return;
+                    }
+
+                    peerConnections.set(conn.peer, conn);
+                    conn.on("open", () => {
+                        updateNetworkBadges();
+                        const syncPkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                        try { conn.send(syncPkt); } catch (e) {}
+                    });
+                    conn.on("data", (data) => {
+                        try {
+                            const pkt = typeof data === "string" ? JSON.parse(data) : data;
+                            handlePresenterIncomingPacket(pkt);
+                        } catch (e) {}
+                    });
+                    conn.on("close", () => {
+                        peerConnections.delete(conn.peer);
+                        updateNetworkBadges();
+                    });
+                });
+
+                hostPeer.on("error", (err) => {
+                    if (err && err.type === "unavailable-id" && attempt < 5) {
+                        isPeerServerOpen = false;
+                        hostPeerRetryTimer = setTimeout(() => {
+                            startPresenterPeerJsEngine(cleanPin, attempt + 1);
+                        }, 2500);
+                    }
+                    updateNetworkBadges();
+                });
+
+                hostPeer.on("disconnected", () => {
+                    isPeerServerOpen = false;
+                    updateNetworkBadges();
+                    try { hostPeer.reconnect(); } catch (e) {}
+                });
+            } catch (e) {}
+        }
+
+        function initPresenterPeerHost() {
+            if (appState.isDedicatedParticipantUrl) return;
+
+            closeCloudConnections();
+            activeParticipants.clear();
+
+            const cleanPin = String(appState.roomCode).replace(/\D/g, "");
+            if (cleanPin.length !== 6) return;
+
+            startPresenterPeerJsEngine(cleanPin, 0);
+
+            connectPort443RelayPool(
+                cleanPin,
+                (pkt) => handlePresenterIncomingPacket(pkt),
+                (ws) => {
+                    const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                    shouldProcessPacket(pkt);
+                    const signedEv = buildSignedNostrEvent(cleanPin, pkt);
+                    if (signedEv && ws.readyState === WebSocket.OPEN) {
+                        try { ws.send(JSON.stringify(["EVENT", signedEv])); } catch (e) {}
+                    }
+                }
+            );
+
+            if (typeof mqtt !== "undefined") {
+                ACTIVE_MQTT_BROKERS.forEach(brokerUrl => {
+                    try {
+                        const client = mqtt.connect(brokerUrl, {
+                            connectTimeout: 6000,
+                            reconnectPeriod: 5000,
+                            clean: true
+                        });
+                        cloudMqttClients.push(client);
+
+                        client.on("connect", () => {
+                            updateNetworkBadges();
+                            client.subscribe(getMqttEventTopic(cleanPin), { qos: 0 });
+                            const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                            shouldProcessPacket(pkt);
+                            try {
+                                client.publish(getMqttStateTopic(cleanPin), JSON.stringify(pkt), { qos: 0, retain: true });
+                            } catch (e) {}
+                        });
+
+                        client.on("close", () => updateNetworkBadges());
+
+                        client.on("message", (_topic, messageBuf) => {
+                            try {
+                                const pkt = JSON.parse(messageBuf.toString());
+                                handlePresenterIncomingPacket(pkt);
+                            } catch (e) {}
+                        });
+                    } catch (err) {}
+                });
+            }
+
+            hostHeartbeatTimer = setInterval(() => {
+                if (!appState.isDedicatedParticipantUrl && countConnectedRelays() > 0) {
+                    scheduleCloudStateBroadcast(true);
+                }
+            }, 20000);
+
+            updateNetworkBadges();
+        }
+
+        function connectParticipantToRemoteHost(pinCode, nickname) {
+            const cleanPin = String(pinCode || "").replace(/\D/g, "");
+            if (cleanPin.length !== 6) {
+                showToast("⚠️", "Wpisz 6-cyfrowy kod PIN z ekranu prezentacji.");
+                return;
+            }
+
+            localPlayer.name = nickname;
+            sessionStorage.setItem("menti_msi_player_v7", JSON.stringify(localPlayer));
+
+            if (!appState.isDedicatedParticipantUrl && cleanPin === String(appState.roomCode).replace(/\D/g, "")) {
+                localPlayer.joined = true;
+                localPlayer.joinedRoom = cleanPin;
+                registerPlayerOnLeaderboard(localPlayer.id, nickname, true);
+                renderAll();
+                showToast("📡", `Połączono jako ${nickname}!`);
+                return;
+            }
+
+            closeCloudConnections();
+            clientConnStatus = "connecting";
+            latestSyncSeq = 0;
+            renderParticipant();
+
+            let hasCompletedJoin = false;
+
+            function handleParticipantIncomingPacket(pkt) {
+                if (!pkt || pkt.senderId === localPlayer.id) return;
+                if (pkt.type !== "STATE_SYNC" || !pkt.payload) return;
+
+                if (pkt.ts && (Date.now() - pkt.ts > 6 * 3600 * 1000)) return;
+                const incomingSeq = pkt.payload.seq || pkt.ts || 0;
+                if (incomingSeq && incomingSeq < latestSyncSeq) return;
+                if (!shouldProcessPacket(pkt)) return;
+
+                latestSyncSeq = incomingSeq;
+                applyIncomingSyncPayload(pkt.payload);
+
+                if (!hasCompletedJoin) {
+                    hasCompletedJoin = true;
+                    if (clientConnectTimeout) {
+                        clearTimeout(clientConnectTimeout);
+                        clientConnectTimeout = null;
+                    }
+                    clientConnStatus = "connected";
+                    localPlayer.name = nickname;
+                    localPlayer.joined = true;
+                    localPlayer.joinedRoom = cleanPin;
+                    localPlayer.isRemoteClient = true;
+                    sessionStorage.setItem("menti_msi_player_v7", JSON.stringify(localPlayer));
+
+                    const joinPkt = createPacket("PLAYER_JOIN", {
+                        playerId: localPlayer.id,
+                        name: nickname
+                    });
+                    publishPacketEverywhere(cleanPin, joinPkt, false);
+                    showToast("📡", "Połączono z prezentacją Motorola Solutions!");
+                }
+
+                renderParticipant();
+            }
+
+            if (typeof Peer !== "undefined") {
+                try {
+                    clientPeer = new Peer({
+                        debug: 1,
+                        config: PEER_ICE_CONFIG
+                    });
+                    clientPeer.on("open", () => {
+                        updateParticipantRelayLabel();
+                        clientPeerConn = clientPeer.connect(getHostPeerId(cleanPin), {
+                            reliable: true,
+                            serialization: "json"
+                        });
+                        clientPeerConn.on("open", () => {
+                            const reqPkt = createPacket("PLAYER_JOIN", {
+                                playerId: localPlayer.id,
+                                name: nickname
+                            });
+                            try { clientPeerConn.send(reqPkt); } catch (e) {}
+                        });
+                        clientPeerConn.on("data", (data) => {
+                            try {
+                                const pkt = typeof data === "string" ? JSON.parse(data) : data;
+                                handleParticipantIncomingPacket(pkt);
+                            } catch (e) {}
+                        });
+                    });
+                } catch (e) {}
+            }
+
+            connectPort443RelayPool(
+                cleanPin,
+                (pkt) => handleParticipantIncomingPacket(pkt),
+                (ws) => {
+                    updateParticipantRelayLabel();
+                    const reqPkt = createPacket("PLAYER_JOIN", {
+                        playerId: localPlayer.id,
+                        name: nickname
+                    });
+                    shouldProcessPacket(reqPkt);
+                    const signedEv = buildSignedNostrEvent(cleanPin, reqPkt);
+                    if (signedEv && ws.readyState === WebSocket.OPEN) {
+                        try { ws.send(JSON.stringify(["EVENT", signedEv])); } catch (e) {}
+                    }
+                }
+            );
+
+            if (typeof mqtt !== "undefined") {
+                ACTIVE_MQTT_BROKERS.forEach(brokerUrl => {
+                    try {
+                        const client = mqtt.connect(brokerUrl, {
+                            connectTimeout: 6000,
+                            reconnectPeriod: 5000,
+                            clean: true
+                        });
+                        cloudMqttClients.push(client);
+
+                        client.on("connect", () => {
+                            updateParticipantRelayLabel();
+                            client.subscribe(getMqttStateTopic(cleanPin), { qos: 0 });
+                            const reqPkt = createPacket("PLAYER_JOIN", {
+                                playerId: localPlayer.id,
+                                name: nickname
+                            });
+                            shouldProcessPacket(reqPkt);
+                            try {
+                                client.publish(getMqttEventTopic(cleanPin), JSON.stringify(reqPkt), { qos: 0, retain: false });
+                            } catch (e) {}
+                        });
+
+                        client.on("message", (_topic, messageBuf) => {
+                            try {
+                                const pkt = JSON.parse(messageBuf.toString());
+                                handleParticipantIncomingPacket(pkt);
+                            } catch (e) {}
+                        });
+                    } catch (e) {}
+                });
+            }
+
+            if (syncChannel) {
+                syncChannel.postMessage({ type: "LOCAL_TAB_JOIN", playerId: localPlayer.id, name: nickname });
+            }
+
+            clientConnectTimeout = setTimeout(() => {
+                if (!hasCompletedJoin && clientConnStatus === "connecting") {
+                    clientConnStatus = "error";
+                    renderParticipant();
+                    showToast("⚠️", "Nie znaleziono pokoju o tym kodzie PIN. Sprawdź status chmury Port 443 na ekranie głównym.");
+                }
+            }, 15000);
+        }
+
+        function updateParticipantRelayLabel() {
+            const el = document.getElementById("participantRelayDiag");
+            if (!el) return;
+            const openCount = countConnectedRelays();
+            el.textContent = openCount > 0
+                ? `☁️ Kanał MSI Cloud Port 443 aktywny (${openCount} połączenia)`
+                : "☁️ Nawiązywanie połączenia Port 443...";
+        }
+
+        function registerPlayerOnLeaderboard(playerId, name, immediateSync = false) {
+            const existing = appState.leaderboard.find(p => p.id === playerId || p.name === name);
+            if (!existing) {
+                appState.leaderboard.push({
+                    id: playerId,
+                    name,
+                    score: 0,
+                    lastGain: 0,
+                    lastSlideId: "",
+                    isBot: false
+                });
+            } else {
+                existing.name = name;
+            }
+            persistAndBroadcast(immediateSync);
+            renderAll();
+        }
+
+        function handleIncomingPlayerVote(voteData) {
+            const slide = appState.slides.find(s => s.id === voteData.slideId);
+            if (!slide || slide.votingLocked) return;
+
+            if (!votedPlayersBySlide[slide.id]) {
+                votedPlayersBySlide[slide.id] = new Set();
+            }
+            if (voteData.playerId && votedPlayersBySlide[slide.id].has(voteData.playerId)) {
+                return;
+            }
+            if (voteData.playerId) {
+                votedPlayersBySlide[slide.id].add(voteData.playerId);
+            }
+
+            slide.votes[voteData.optionIndex] = (slide.votes[voteData.optionIndex] || 0) + 1;
+
+            if (!Array.isArray(slide.voters)) slide.voters = [];
+            const pts = voteData.pointsAwarded || 0;
+            const voterName = voteData.name || "Uczestnik";
+
+            slide.voters.push({
+                id: voteData.playerId,
+                name: voterName,
+                optionIndex: voteData.optionIndex,
+                pts
+            });
+
+            let playerEntry = appState.leaderboard.find(p => p.id === voteData.playerId || p.name === voterName);
+            if (!playerEntry) {
+                playerEntry = { id: voteData.playerId, name: voterName, score: 0, lastGain: 0, lastSlideId: "", isBot: false };
+                appState.leaderboard.push(playerEntry);
+            }
+            playerEntry.score += pts;
+            playerEntry.lastGain = pts;
+            playerEntry.lastSlideId = slide.id;
+
+            spawnFloatingEmoji("📡");
+            persistAndBroadcast(false);
+            renderAll();
+        }
+
+        function updateNetworkBadges() {
+            const formattedPin = formatPin(appState.roomCode);
+            const bannerPin = document.getElementById("bannerRoomCode");
+            if (bannerPin) bannerPin.textContent = formattedPin;
+
+            const modalPin = document.getElementById("modalRoomCodeDisplay");
+            if (modalPin) modalPin.textContent = formattedPin;
+
+            const peersBadge = document.getElementById("connectedPeersBadge");
+            const localJoinedCount = (!appState.isDedicatedParticipantUrl && localPlayer.joined) ? 1 : 0;
+            const remoteCount = activeParticipants.size;
+            const totalConnected = Math.max(remoteCount + localJoinedCount, appState.leaderboard.length);
+            if (peersBadge) {
+                peersBadge.textContent = `📱 ${totalConnected} w grze`;
+            }
+
+            const openRelays = countConnectedRelays();
+            const relayBadge = document.getElementById("relayCountBadge");
+            const hostDot = document.getElementById("hostRelayDot");
+            if (relayBadge) {
+                if (openRelays > 0) {
+                    relayBadge.textContent = `☁️ Port 443 (${openRelays} ok)`;
+                    relayBadge.className = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30";
+                } else {
+                    relayBadge.textContent = "☁️ łączenie...";
+                    relayBadge.className = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30";
+                }
+            }
+            if (hostDot) {
+                hostDot.className = openRelays > 0
+                    ? "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
+                    : "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+            }
+
+            const baseUrl = getEffectiveBaseUrl();
+            const bannerUrl = document.getElementById("joinBannerUrl");
+            if (bannerUrl) {
+                if (baseUrl) {
+                    bannerUrl.textContent = baseUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+                } else {
+                    bannerUrl.textContent = appState.lang === "pl" ? "Kliknij „QR / Dołącz”" : "Click 'QR / Join'";
+                }
+            }
+
+            const statusEl = document.getElementById("webrtcModalStatus");
+            if (statusEl) {
+                statusEl.textContent = openRelays > 0
+                    ? `Chmura MSI Port 443 aktywna (${openRelays} kanały • ${totalConnected} w grze)`
+                    : "Łączenie z przekaźnikami Port 443...";
+            }
+        }
+
+        function regenerateRoomCode() {
+            appState.roomCode = generateSixDigitPin();
+            localPlayer.joined = false;
+            votedPlayersBySlide = {};
+            activeParticipants.clear();
+            persistAndBroadcast(true);
+            initPresenterPeerHost();
+            renderQrCodeInModal();
+            renderAll();
+            showToast("🔑", `Nowy kod PIN: ${formatPin(appState.roomCode)}`);
+        }
+
+        /* =========================================================================
+           4. WORKSPACE MODE & LANGUAGE CONTROLS
+           ========================================================================= */
+        function setWorkspaceMode(mode) {
+            appState.mode = mode;
+
+            document.querySelectorAll(".mode-btn").forEach(btn => {
+                btn.classList.remove("bg-[#0082f3]", "text-white", "shadow-md");
+                btn.classList.add("text-slate-400", "hover:text-white");
+            });
+            const activeBtn = document.getElementById(`modeBtn-${mode}`);
+            if (activeBtn) {
+                activeBtn.classList.add("bg-[#0082f3]", "text-white", "shadow-md");
+                activeBtn.classList.remove("text-slate-400");
+            }
+
+            const liveWorkspace = document.getElementById("liveWorkspace");
+            const editorWorkspace = document.getElementById("editorWorkspace");
+            const presenterCol = document.getElementById("presenterCol");
+            const participantCol = document.getElementById("participantCol");
+
+            if (mode === "editor") {
+                liveWorkspace.classList.add("hidden");
+                editorWorkspace.classList.remove("hidden");
+                renderEditor();
+                return;
+            }
+
+            editorWorkspace.classList.add("hidden");
+            liveWorkspace.classList.remove("hidden");
+
+            if (mode === "presenter") {
+                presenterCol.className = "lg:col-span-12 flex flex-col gap-3";
+                participantCol.classList.add("hidden");
+            } else if (mode === "participant") {
+                presenterCol.classList.add("hidden");
+                participantCol.classList.remove("hidden");
+                participantCol.className = "lg:col-span-12 flex flex-col items-center justify-center py-2";
+            } else {
+                presenterCol.classList.remove("hidden");
+                participantCol.classList.remove("hidden");
+                presenterCol.className = "lg:col-span-8 flex flex-col gap-3";
+                participantCol.className = "lg:col-span-4 flex flex-col items-center justify-start";
+            }
+
+            renderAll();
+        }
+
+        function toggleLiveStandingsPanel() {
+            appState.showLiveStandings = !appState.showLiveStandings;
+            persistAndBroadcast(false);
+            renderPresenter();
+        }
+
+        function toggleLanguage() {
+            appState.lang = appState.lang === "pl" ? "en" : "pl";
+            document.getElementById("langBadge").textContent = appState.lang.toUpperCase();
+            applyTranslations();
+            renderAll();
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (key && i18n[appState.lang][key]) {
+                    el.textContent = i18n[appState.lang][key];
+                }
+            });
+        }
+
+        /* =========================================================================
+           5. PRESENTER STAGE RENDERING (WITH LIVE LEADERBOARD & VOTER NAMES)
+           ========================================================================= */
+        function isLeaderboardSlide() {
+            return appState.currentSlideIndex >= appState.slides.length;
+        }
+
+        function renderLiveStandingsSidebarHTML(slide) {
+            const sorted = [...appState.leaderboard].sort((a, b) => b.score - a.score);
+            const voters = Array.isArray(slide.voters) ? slide.voters : [];
+
+            const leadersListHTML = sorted.length > 0
+                ? sorted.slice(0, 7).map((p, idx) => {
+                    const medals = ["🥇", "🥈", "🥉"];
+                    const rankLabel = medals[idx] || `#${idx + 1}`;
+                    const scoredThisSlide = slide.revealed && p.lastSlideId === slide.id && p.lastGain > 0;
+                    const votedThisSlide = voters.some(v => v.id === p.id || v.name === p.name);
+                    const isLeader = idx === 0 && p.score > 0;
+
+                    return `
+                        <div class="px-3 py-2 rounded-xl border transition flex items-center justify-between gap-2 ${
+                            isLeader
+                                ? 'bg-gradient-to-r from-amber-500/20 to-sky-500/10 border-amber-400/45 shadow-sm'
+                                : 'bg-[#081224]/85 border-slate-800'
+                        }">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-mono-tech text-xs font-black w-6 text-center shrink-0 ${idx === 0 ? 'text-amber-300 text-sm' : 'text-slate-400'}">${rankLabel}</span>
+                                <span class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                                ${!slide.revealed && votedThisSlide ? `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Oddał(a) głos"></span>` : ""}
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${scoredThisSlide ? `<span class="font-mono-tech text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">+${p.lastGain}</span>` : ""}
+                                <span class="font-mono-tech text-xs font-extrabold ${isLeader ? 'text-amber-300' : 'text-sky-300'}">${p.score} <span class="text-[10px] font-normal text-slate-400">pkt</span></span>
+                            </div>
+                        </div>
+                    `;
+                }).join("")
+                : `<div class="p-4 rounded-2xl bg-[#081224]/60 border border-dashed border-slate-800 text-center text-[11px] text-slate-400">
+                    ${t("noPlayersYet")}
+                   </div>`;
+
+            // Voter names strip:
+            // Before reveal -> show names of everyone who already locked in an answer (without revealing which option!)
+            // After reveal -> highlight names of everyone who answered CORRECTLY!
+            let votersActivityHTML = "";
+            if (voters.length > 0) {
+                if (!slide.revealed) {
+                    const recentVoters = voters.slice(-12);
+                    const extraCount = Math.max(0, voters.length - recentVoters.length);
+                    votersActivityHTML = `
+                        <div class="mt-3 pt-3 border-t border-slate-800/90">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+                                <span>✓ ${t("alreadyVotedHeader")}</span>
+                                <span class="font-mono-tech text-sky-400">${voters.length}</span>
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                ${recentVoters.map(v => `
+                                    <span class="voter-pill-anim inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/90 text-slate-200 border border-slate-700">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                                        ${escapeHtml(v.name)}
+                                    </span>
+                                `).join("")}
+                                ${extraCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">+${extraCount}</span>` : ""}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const correctVoters = voters.filter(v => v.optionIndex === slide.correctIndex);
+                    votersActivityHTML = `
+                        <div class="mt-3 pt-3 border-t border-slate-800/90">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center justify-between">
+                                <span>🎯 ${t("correctVotersHeader")}</span>
+                                <span class="font-mono-tech">${correctVoters.length} / ${voters.length}</span>
+                            </p>
+                            <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                                ${correctVoters.length > 0
+                                    ? correctVoters.map(v => `
+                                        <span class="voter-pill-anim inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                                            ✓ ${escapeHtml(v.name)}
+                                        </span>
+                                    `).join("")
+                                    : `<span class="text-[11px] text-slate-500 italic">Brak trafień w tym pytaniu</span>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                <aside class="bg-[#060e1c]/90 border border-sky-500/20 rounded-2xl p-3.5 flex flex-col justify-between shadow-inner">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-800">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm">🏆</span>
+                                <h3 class="text-[11px] font-black uppercase tracking-wider text-amber-300">${t("liveRankingHeader")}</h3>
+                            </div>
+                            ${sorted.length > 0 ? `<span class="font-mono-tech text-[10px] font-bold text-slate-400">TOP ${Math.min(7, sorted.length)}</span>` : ""}
+                        </div>
+                        <div class="space-y-1.5">
+                            ${leadersListHTML}
+                        </div>
+                    </div>
+                    ${votersActivityHTML}
+                </aside>
+            `;
+        }
+
+        function renderPresenter() {
+            const container = document.getElementById("presenterSlideBody");
+            const progressBadge = document.getElementById("slideProgressBadge");
+            const totalVotesBadge = document.getElementById("totalVotesBadge");
+            const prevBtn = document.getElementById("prevSlideBtn");
+            const nextBtn = document.getElementById("nextSlideBtn");
+            const nextBtnLabel = document.getElementById("nextBtnLabel");
+            const quizControls = document.getElementById("presenterQuizControls");
+            const chartLayoutLabel = document.getElementById("chartLayoutLabel");
+            const toggleStandingsBtn = document.getElementById("toggleStandingsBtn");
+
+            if (!container) return;
+
+            updateNetworkBadges();
+
+            prevBtn.disabled = appState.currentSlideIndex === 0;
+            chartLayoutLabel.textContent = appState.chartLayout === "vertical"
+                ? (appState.lang === "pl" ? "Słupki" : "Columns")
+                : (appState.lang === "pl" ? "Poziomo" : "Bars");
+
+            if (toggleStandingsBtn) {
+                toggleStandingsBtn.className = appState.showLiveStandings
+                    ? "px-3 py-1.5 rounded-xl border border-amber-400/50 bg-amber-500/20 text-amber-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                    : "px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 text-xs font-bold transition flex items-center gap-1.5";
+            }
+
+            if (isLeaderboardSlide()) {
+                progressBadge.textContent = "🏆 PODIUM";
+                nextBtn.disabled = true;
+                nextBtn.classList.add("opacity-35", "pointer-events-none");
+                quizControls.classList.add("hidden");
+
+                const allVotesCount = appState.slides.reduce((acc, s) => acc + s.votes.reduce((a, b) => a + b, 0), 0);
+                totalVotesBadge.textContent = allVotesCount;
+
+                container.innerHTML = renderLeaderboardSlideHTML();
+                return;
+            }
+
+            nextBtn.disabled = false;
+            nextBtn.classList.remove("opacity-35", "pointer-events-none");
+            quizControls.classList.remove("hidden");
+
+            const slide = appState.slides[appState.currentSlideIndex];
+            ensureSlideVotersArray([slide]);
+            const totalSlides = appState.slides.length;
+            progressBadge.textContent = `${appState.currentSlideIndex + 1} / ${totalSlides}`;
+
+            if (appState.currentSlideIndex === totalSlides - 1) {
+                nextBtnLabel.textContent = t("leaderboardBtn");
+            } else {
+                nextBtnLabel.textContent = t("nextBtn");
+            }
+
+            const totalVotes = slide.votes.reduce((sum, v) => sum + v, 0);
+            totalVotesBadge.textContent = totalVotes;
+
+            document.getElementById("hideResultsLabel").textContent = slide.resultsHidden ? t("showResults") : t("hideResults");
+            document.getElementById("lockVotingLabel").textContent = slide.votingLocked ? t("openVoting") : t("closeVoting");
+            document.getElementById("revealAnswerLabel").textContent = slide.revealed ? t("hideAnswer") : t("showAnswer");
+
+            const maxVote = Math.max(...slide.votes, 1);
+            const voters = slide.voters || [];
+
+            const statusPills = `
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="font-mono-tech inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-400/30 uppercase tracking-wider">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                        PYTANIE ${appState.currentSlideIndex + 1}
+                    </span>
+                    ${slide.votingLocked ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">🔒 ${t("votingClosedBadge")}</span>` : ""}
+                    ${slide.revealed ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✓ Odpowiedź odsłonięta</span>` : ""}
+                </div>
+            `;
+
+            const questionHeader = `
+                <div class="mb-3">
+                    ${statusPills}
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight leading-snug">
+                        ${escapeHtml(slide.question)}
+                    </h1>
+                </div>
+            `;
+
+            let chartAreaHTML = "";
+            if (slide.resultsHidden && !slide.revealed) {
+                chartAreaHTML = `
+                    <div class="my-auto py-10 px-4 flex flex-col items-center justify-center text-center bg-[#071122]/80 rounded-3xl border border-dashed border-sky-500/30">
+                        <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center mb-3 text-2xl">📡</div>
+                        <h3 class="text-lg font-extrabold text-white">${t("resultsHiddenMsg")}</h3>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">${t("resultsHiddenSub")} (<span class="text-sky-300 font-bold">${totalVotes} ${t("votesLabel")}</span>)</p>
+                    </div>
+                `;
+            } else if (appState.chartLayout === "vertical") {
+                const colsHTML = slide.options.map((opt, idx) => {
+                    const count = slide.votes[idx] || 0;
+                    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                    const heightPct = totalVotes > 0 ? Math.max(Math.round((count / maxVote) * 100), count > 0 ? 12 : 5) : 5;
+                    const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                    const isCorrect = idx === slide.correctIndex;
+
+                    let barBg = palette.gradient;
+                    let glowClass = "";
+                    if (slide.revealed) {
+                        barBg = isCorrect
+                            ? "linear-gradient(180deg, #34d399 0%, #059669 100%)"
+                            : "linear-gradient(180deg, #334155 0%, #1e293b 100%)";
+                        glowClass = isCorrect
+                            ? "ring-4 ring-emerald-400/35 shadow-lg shadow-emerald-500/30"
+                            : "opacity-45";
+                    }
+
+                    // Names of participants who picked this option (shown right after Reveal Answer!)
+                    const optionVoters = slide.revealed
+                        ? voters.filter(v => v.optionIndex === idx)
+                        : [];
+                    const voterBadgesHTML = slide.revealed && optionVoters.length > 0
+                        ? `<div class="mt-1.5 flex flex-wrap items-center justify-center gap-1 max-h-14 overflow-y-auto px-0.5">
+                            ${optionVoters.slice(0, 6).map(v => `
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold truncate max-w-[95px] ${
+                                    isCorrect
+                                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
+                                        : 'bg-slate-800 text-slate-400 border border-slate-700'
+                                }">${escapeHtml(v.name)}</span>
+                            `).join("")}
+                            ${optionVoters.length > 6 ? `<span class="text-[10px] font-bold text-slate-400">+${optionVoters.length - 6}</span>` : ""}
+                           </div>`
+                        : "";
+
+                    return `
+                        <div class="flex-1 flex flex-col items-center h-full justify-end group min-w-0">
+                            <div class="mb-2 text-center">
+                                <div class="font-mono-tech text-lg sm:text-2xl font-black text-white leading-none flex items-center justify-center gap-1">
+                                    <span>${count}</span>
+                                    ${slide.revealed && isCorrect ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white text-xs shadow">✓</span>` : ""}
+                                </div>
+                                <div class="font-mono-tech text-[11px] font-bold text-slate-400 mt-0.5">${pct}%</div>
+                            </div>
+
+                            <div class="w-full max-w-[88px] h-36 sm:h-44 flex items-end justify-center px-1">
+                                <div class="w-full rounded-t-2xl rounded-b-lg bar-transition ${glowClass}"
+                                     style="height: ${heightPct}%; background: ${barBg}; min-height: 10px;">
+                                </div>
+                            </div>
+
+                            <div class="mt-2.5 w-full text-center px-1">
+                                <span class="font-mono-tech inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-black mb-1 border ${
+                                    slide.revealed && isCorrect
+                                        ? 'bg-emerald-500 text-white border-emerald-300'
+                                        : 'bg-slate-800 text-slate-200 border-slate-700'
+                                }">
+                                    ${OPTION_LETTERS[idx]}
+                                </span>
+                                <p class="text-xs sm:text-sm font-bold ${slide.revealed && isCorrect ? 'text-emerald-300' : 'text-slate-200'} line-clamp-2 leading-snug">
+                                    ${escapeHtml(opt)}
+                                </p>
+                                ${voterBadgesHTML}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                chartAreaHTML = `
+                    <div class="my-auto pt-4 pb-1">
+                        <div class="flex items-end justify-between gap-2 sm:gap-4 px-1 sm:px-2">
+                            ${colsHTML}
+                        </div>
+                    </div>
+                `;
+            } else {
+                const rowsHTML = slide.options.map((opt, idx) => {
+                    const count = slide.votes[idx] || 0;
+                    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                    const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                    const isCorrect = idx === slide.correctIndex;
+
+                    let barBg = palette.horizGradient;
+                    if (slide.revealed) {
+                        barBg = isCorrect
+                            ? "linear-gradient(90deg, #059669 0%, #34d399 100%)"
+                            : "#334155";
+                    }
+
+                    const optionVoters = slide.revealed
+                        ? voters.filter(v => v.optionIndex === idx)
+                        : [];
+
+                    return `
+                        <div class="p-3 rounded-2xl border transition ${
+                            slide.revealed && isCorrect
+                                ? 'border-emerald-400/60 bg-emerald-950/35 shadow-md shadow-emerald-500/10'
+                                : 'border-slate-800 bg-[#081224]/80'
+                        }">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-mono-tech w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${
+                                        slide.revealed && isCorrect ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-200 border border-slate-700'
+                                    }">
+                                        ${OPTION_LETTERS[idx]}
+                                    </span>
+                                    <span class="text-xs sm:text-sm font-bold ${slide.revealed && isCorrect ? 'text-emerald-300' : 'text-slate-100'} truncate">
+                                        ${escapeHtml(opt)}
+                                    </span>
+                                    ${slide.revealed && isCorrect ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black uppercase">Poprawna</span>` : ""}
+                                </div>
+                                <div class="font-mono-tech text-xs sm:text-sm font-black text-white shrink-0">
+                                    ${count} <span class="text-slate-400 font-semibold">(${pct}%)</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                <div class="h-full rounded-full bar-transition" style="width: ${Math.max(pct, count > 0 ? 4 : 0)}%; background: ${barBg};"></div>
+                            </div>
+                            ${slide.revealed && optionVoters.length > 0 ? `
+                                <div class="mt-2 flex flex-wrap gap-1">
+                                    ${optionVoters.slice(0, 10).map(v => `
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                            isCorrect
+                                                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                                                : 'bg-slate-800 text-slate-400'
+                                        }">${escapeHtml(v.name)}</span>
+                                    `).join("")}
+                                    ${optionVoters.length > 10 ? `<span class="text-[10px] font-bold text-slate-400">+${optionVoters.length - 10}</span>` : ""}
+                                </div>
+                            ` : ""}
+                        </div>
+                    `;
+                }).join("");
+
+                chartAreaHTML = `<div class="my-auto py-2 space-y-2.5">${rowsHTML}</div>`;
+            }
+
+            const explanationHTML = slide.revealed && slide.explanation ? `
+                <div class="mt-3 p-3.5 rounded-2xl bg-emerald-950/45 border border-emerald-500/40 text-emerald-100 flex items-start gap-3">
+                    <div class="w-7 h-7 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 font-black text-sm mt-0.5">✓</div>
+                    <div>
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">${t("historicalContext")}</p>
+                        <p class="text-xs font-medium text-emerald-100/95 mt-0.5 leading-relaxed">${escapeHtml(slide.explanation)}</p>
+                    </div>
+                </div>
+            ` : "";
+
+            if (appState.showLiveStandings) {
+                container.innerHTML = `
+                    ${questionHeader}
+                    <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                        <div class="xl:col-span-8 flex flex-col justify-between">
+                            ${chartAreaHTML}
+                            ${explanationHTML}
+                        </div>
+                        <div class="xl:col-span-4 flex flex-col">
+                            ${renderLiveStandingsSidebarHTML(slide)}
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    ${questionHeader}
+                    ${chartAreaHTML}
+                    ${explanationHTML}
+                `;
+            }
+        }
+
+        function renderLeaderboardSlideHTML() {
+            const entries = [...appState.leaderboard].sort((a, b) => b.score - a.score);
+
+            const totalSlides = appState.slides.length;
+            const slideSummaries = appState.slides.map((s, i) => {
+                const total = s.votes.reduce((a, b) => a + b, 0);
+                const correctCount = s.votes[s.correctIndex] || 0;
+                const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+                return `
+                    <div class="p-3 rounded-2xl bg-[#071122]/90 border border-slate-800 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-white truncate">${i + 1}. ${escapeHtml(s.question)}</p>
+                            <p class="text-[11px] text-emerald-400 font-semibold truncate">✓ ${escapeHtml(s.options[s.correctIndex])}</p>
+                        </div>
+                        <span class="font-mono-tech px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-black text-sky-300 shrink-0">${accuracy}%</span>
+                    </div>
+                `;
+            }).join("");
+
+            const topRows = entries.length > 0
+                ? entries.slice(0, 8).map((p, idx) => {
+                    const medals = ["🥇", "🥈", "🥉"];
+                    const medal = medals[idx] || `#${idx + 1}`;
+                    const isLocal = p.id === localPlayer.id;
+                    const isWinner = idx === 0;
+                    return `
+                        <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl border transition ${
+                            isWinner
+                                ? 'bg-gradient-to-r from-amber-500/25 via-amber-500/10 to-transparent border-amber-400/60 shadow-lg shadow-amber-500/10'
+                                : isLocal
+                                    ? 'bg-sky-500/20 border-sky-400'
+                                    : 'bg-[#071122]/90 border-slate-800'
+                        }">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="font-mono-tech text-base font-black w-7 text-center shrink-0">${medal}</span>
+                                <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(p.name)} ${isLocal ? '<span class="text-sky-400">(Ty)</span>' : ''}</span>
+                            </div>
+                            <span class="font-mono-tech text-xs sm:text-sm font-black ${isWinner ? 'text-amber-300' : 'text-sky-300'} shrink-0">${p.score} pkt</span>
+                        </div>
+                    `;
+                }).join("")
+                : `<div class="p-6 rounded-2xl bg-[#071122]/70 border border-dashed border-slate-800 text-center text-xs text-slate-400">
+                    Brak zapisanych graczy w tej sesji. Zagłosuj na telefonie lub użyj przycisku <strong>+8 graczy (Demo)</strong> na slajdach!
+                   </div>`;
+
+            return `
+                <div>
+                    <span class="font-mono-tech inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-2">
+                        🏆 MOTOROLA SOLUTIONS PODIUM (${totalSlides} PYTAŃ)
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">${t("leaderboardTitle")}</h1>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">${t("leaderboardSubtitle")}</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-4">
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-widest text-amber-300 mb-2">Klasyfikacja Uczestników</h3>
+                        ${topRows}
+                    </div>
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-widest text-sky-400 mb-2">Skuteczność w pytaniach MSI</h3>
+                        ${slideSummaries}
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+           6. PARTICIPANT MOBILE SCREEN RENDERING (MSI HANDHELD UI + LIVE RANK)
+           ========================================================================= */
+        function getPlayerCurrentRankInfo() {
+            const sorted = [...appState.leaderboard].sort((a, b) => b.score - a.score);
+            const idx = sorted.findIndex(p => p.id === localPlayer.id || (localPlayer.name && p.name === localPlayer.name));
+            return {
+                rank: idx >= 0 ? idx + 1 : null,
+                total: sorted.length,
+                leaderName: sorted.length > 0 ? sorted[0].name : null,
+                leaderScore: sorted.length > 0 ? sorted[0].score : 0
+            };
+        }
+
+        function renderParticipant() {
+            const body = document.getElementById("participantBody");
+            const scoreBadge = document.getElementById("playerScoreBadge");
+            const nameBadge = document.getElementById("playerNameBadge");
+            if (!body) return;
+
+            nameBadge.textContent = localPlayer.name ? localPlayer.name : "Gość";
+            scoreBadge.textContent = `${localPlayer.score} pkt`;
+
+            // Join Lobby Screen (PIN + Nickname)
+            if (!localPlayer.joined) {
+                const prefilledPin = String(appState.roomCode || "").replace(/\D/g, "");
+                const isConnecting = clientConnStatus === "connecting";
+                const openCount = countConnectedRelays();
+
+                body.innerHTML = `
+                    <div class="my-auto py-3 flex flex-col justify-center">
+                        <div class="text-center mb-5">
+                            <div class="w-14 h-14 rounded-full bg-white text-[#061020] flex items-center justify-center mx-auto mb-3 shadow-lg shadow-sky-500/25 ring-4 ring-sky-400/30">
+                                <svg class="w-9 h-9" viewBox="0 0 64 64" fill="currentColor">
+                                    <path d="M32 11L21.2 46.5h5.7l5.1-16.8 5.1 16.8h5.7L32 11zm-10.8 0L9.5 46.5h5.9l6.8-21.7 3.9 13.1h2.4L21.2 11zm21.6 0l-7.3 26.9h2.4l3.9-13.1 6.8 21.7h5.9L42.8 11z"/>
+                                </svg>
+                            </div>
+                            <h2 class="text-lg font-black text-white uppercase tracking-wide">Motorola <span class="text-sky-400">Solutions</span></h2>
+                            <p class="text-xs text-slate-400 mt-1">Wpisz kod PIN z ekranu głównego oraz swoje imię / nick.</p>
+                        </div>
+
+                        <form onsubmit="submitParticipantJoin(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-[10px] font-extrabold uppercase tracking-widest text-sky-400 mb-1">Kod PIN pokoju (6 cyfr)</label>
+                                <input id="joinPinInput" type="text" inputmode="numeric" maxlength="7" required
+                                    value="${formatPin(prefilledPin)}"
+                                    placeholder="np. 482 910"
+                                    class="font-mono-tech w-full px-4 py-3 rounded-2xl border-2 border-slate-700 bg-[#07101f] text-center text-lg font-black tracking-widest text-sky-300 focus:outline-none focus:border-sky-400">
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-extrabold uppercase tracking-widest text-sky-400 mb-1">Twoje imię / nick</label>
+                                <input id="joinNicknameInput" type="text" maxlength="22" required
+                                    value="${escapeHtml(localPlayer.name || "")}"
+                                    placeholder="np. Kasia (Kraków)"
+                                    class="w-full px-4 py-3 rounded-2xl border-2 border-slate-700 bg-[#07101f] text-sm font-bold text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                            </div>
+
+                            ${clientConnStatus === "error" ? `
+                                <div class="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs font-semibold text-center leading-relaxed">
+                                    Nie znaleziono pokoju o tym kodzie PIN. Sprawdź kod na projektorze i spróbuj ponownie.
+                                </div>
+                            ` : ""}
+
+                            <button type="submit" ${isConnecting ? "disabled" : ""}
+                                class="w-full py-3.5 rounded-2xl bg-[#0082f3] hover:bg-sky-500 disabled:opacity-60 text-white font-extrabold text-sm shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2">
+                                <span>${isConnecting ? "Łączenie z kanałem MSI..." : "Dołącz do quizu 📡"}</span>
+                            </button>
+
+                            <p id="participantRelayDiag" class="text-center text-[11px] text-slate-400 font-medium pt-1">
+                                ${isConnecting
+                                    ? (openCount > 0 ? `☁️ Kanał MSI Cloud Port 443 aktywny (${openCount})` : "☁️ Łączenie z chmurą Port 443...")
+                                    : "☁️ MSI Cloud Sync • Port 443 (5G / Wi-Fi / VPN)"}
+                            </p>
+                        </form>
+                    </div>
+                `;
+                return;
+            }
+
+            const rankInfo = getPlayerCurrentRankInfo();
+
+            if (isLeaderboardSlide()) {
+                const rankText = rankInfo.rank ? `#${rankInfo.rank} z ${rankInfo.total}` : "—";
+
+                body.innerHTML = `
+                    <div class="my-auto text-center py-6 px-2">
+                        <div class="w-16 h-16 rounded-3xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-3xl mx-auto mb-4 shadow-md">🏆</div>
+                        <h3 class="text-xl font-black text-white">Quiz zakończony!</h3>
+                        <p class="text-xs text-slate-400 mt-1 mb-5">Dziękujemy za wspólną grę w MentiMSI</p>
+                        <div class="bg-[#07101f] rounded-2xl p-4 border border-sky-500/30 shadow-inner mb-3">
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Twój wynik (${escapeHtml(localPlayer.name)})</p>
+                            <p class="font-mono-tech text-3xl font-black text-sky-400 mt-1">${localPlayer.score} pkt</p>
+                            <p class="text-xs font-bold text-slate-300 mt-1.5">Miejsce w rankingu: <span class="text-amber-300">${rankText}</span></p>
+                        </div>
+                        ${rankInfo.leaderName ? `
+                            <div class="text-xs text-slate-400">
+                                Zwycięzca: <strong class="text-amber-300">🥇 ${escapeHtml(rankInfo.leaderName)} (${rankInfo.leaderScore} pkt)</strong>
+                            </div>
+                        ` : ""}
+                    </div>
+                `;
+                return;
+            }
+
+            const slide = appState.slides[appState.currentSlideIndex];
+            const existingAnswer = localPlayer.answers[slide.id];
+
+            if (existingAnswer !== undefined) {
+                const chosenIdx = existingAnswer.optionIndex;
+                const isCorrect = chosenIdx === slide.correctIndex;
+
+                let statusCard = "";
+                if (slide.revealed) {
+                    statusCard = isCorrect
+                        ? `<div class="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-400/50 text-center">
+                                <div class="text-3xl mb-1">🎯</div>
+                                <p class="text-sm font-extrabold text-emerald-300">${t("correctFeedback")}</p>
+                                <p class="font-mono-tech text-xs font-bold text-emerald-200 mt-1">+${existingAnswer.pointsAwarded} pkt</p>
+                           </div>`
+                        : `<div class="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-center">
+                                <div class="text-3xl mb-1">📡</div>
+                                <p class="text-sm font-extrabold text-rose-300">${t("wrongFeedback")}</p>
+                                <p class="text-xs text-rose-200 mt-1">Poprawna: <strong>${escapeHtml(slide.options[slide.correctIndex])}</strong></p>
+                           </div>`;
+                } else {
+                    statusCard = `
+                        <div class="p-5 rounded-2xl bg-[#07101f] border border-sky-500/30 text-center">
+                            <div class="w-12 h-12 rounded-2xl bg-[#0082f3] text-white flex items-center justify-center mx-auto mb-3 text-xl font-black shadow-md shadow-sky-600/30">✓</div>
+                            <p class="text-sm font-extrabold text-white">${t("voteSubmittedTitle")}</p>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">${t("waitingForReveal")}</p>
+                        </div>
+                    `;
+                }
+
+                const liveStandingsMini = rankInfo.rank ? `
+                    <div class="p-3 rounded-xl bg-[#07101f] border border-amber-400/30 text-xs flex items-center justify-between">
+                        <span class="text-slate-400">Twoja pozycja: <strong class="text-amber-300">#${rankInfo.rank}</strong>/${rankInfo.total}</span>
+                        ${rankInfo.leaderName ? `<span class="text-[11px] text-slate-300 truncate max-w-[155px]">🥇 ${escapeHtml(rankInfo.leaderName)}</span>` : ""}
+                    </div>
+                ` : "";
+
+                body.innerHTML = `
+                    <div>
+                        <span class="font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-sky-400">Pytanie ${appState.currentSlideIndex + 1} / ${appState.slides.length}</span>
+                        <h3 class="text-base font-extrabold text-white mt-1 leading-snug">${escapeHtml(slide.question)}</h3>
+                    </div>
+
+                    <div class="my-auto py-4 space-y-2.5">
+                        ${statusCard}
+                        <div class="p-3 rounded-xl bg-[#07101f] border border-slate-800 text-xs text-slate-400 flex items-center justify-between gap-2">
+                            <span>Twój wybór:</span>
+                            <strong class="text-white truncate">${OPTION_LETTERS[chosenIdx]}. ${escapeHtml(slide.options[chosenIdx])}</strong>
+                        </div>
+                        ${liveStandingsMini}
+                    </div>
+                    <div></div>
+                `;
+                return;
+            }
+
+            if (slide.votingLocked) {
+                body.innerHTML = `
+                    <div class="my-auto text-center py-10">
+                        <div class="text-4xl mb-2">🔒</div>
+                        <h3 class="text-base font-extrabold text-white">${t("votingClosedBadge")}</h3>
+                        <p class="text-xs text-slate-400 mt-1">Poczekaj na kolejne pytanie prowadzącego.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const optionButtonsHTML = slide.options.map((opt, idx) => {
+                const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                return `
+                    <button onclick="submitParticipantVote(${idx})"
+                        class="w-full text-left p-3.5 rounded-2xl bg-[#07101f] hover:bg-sky-500/15 active:scale-[0.98] border-2 border-slate-800 hover:border-sky-400 transition-all shadow-sm flex items-center gap-3 group">
+                        <span class="font-mono-tech w-8 h-8 rounded-xl border ${palette.badge} font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                            ${OPTION_LETTERS[idx]}
+                        </span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white leading-snug">
+                            ${escapeHtml(opt)}
+                        </span>
+                    </button>
+                `;
+            }).join("");
+
+            body.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[11px] font-extrabold uppercase tracking-wider text-sky-400">Pytanie ${appState.currentSlideIndex + 1} / ${appState.slides.length}</span>
+                        ${rankInfo.rank ? `<span class="font-mono-tech text-[11px] font-bold text-amber-300">🏆 #${rankInfo.rank}</span>` : ""}
+                    </div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white mt-1 leading-snug">${escapeHtml(slide.question)}</h3>
+                    <p class="text-xs text-slate-400 mt-1">${t("pickOptionPrompt")}</p>
+                </div>
+
+                <div class="space-y-2.5 my-4">
+                    ${optionButtonsHTML}
+                </div>
+
+                <div class="text-center text-[11px] text-slate-500">
+                    Motorola Solutions Live • ${escapeHtml(localPlayer.name)}
+                </div>
+            `;
+        }
+
+        function submitParticipantJoin(event) {
+            event.preventDefault();
+            const pinEl = document.getElementById("joinPinInput");
+            const nickEl = document.getElementById("joinNicknameInput");
+            const pin = pinEl ? pinEl.value : appState.roomCode;
+            const nick = (nickEl ? nickEl.value : "").trim() || "Uczestnik";
+            connectParticipantToRemoteHost(pin, nick);
+        }
+
+        function submitParticipantVote(optionIndex) {
+            if (isLeaderboardSlide()) return;
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide || slide.votingLocked || localPlayer.answers[slide.id] !== undefined) return;
+
+            const isCorrect = optionIndex === slide.correctIndex;
+            const speedBonus = timerRunning ? timerSeconds * 8 : 100;
+            const pts = isCorrect ? (800 + speedBonus) : 0;
+
+            localPlayer.answers[slide.id] = { optionIndex, pointsAwarded: pts };
+            localPlayer.score += pts;
+
+            const votePayload = {
+                playerId: localPlayer.id,
+                name: localPlayer.name || "Uczestnik",
+                slideId: slide.id,
+                optionIndex,
+                pointsAwarded: pts
+            };
+
+            if (appState.isDedicatedParticipantUrl || localPlayer.isRemoteClient) {
+                const cleanPin = String(localPlayer.joinedRoom || appState.roomCode).replace(/\D/g, "");
+                const pkt = createPacket("PLAYER_VOTE", votePayload);
+                publishPacketEverywhere(cleanPin, pkt, false);
+                if (syncChannel) {
+                    syncChannel.postMessage({ type: "LOCAL_TAB_VOTE", voteData: votePayload });
+                }
+                sessionStorage.setItem("menti_msi_player_v7", JSON.stringify(localPlayer));
+                renderParticipant();
+                return;
+            }
+
+            handleIncomingPlayerVote(votePayload);
+        }
+
+        /* =========================================================================
+           7. PRESENTER INTERACTIVE ACTIONS
+           ========================================================================= */
+        function prevSlide() {
+            if (appState.currentSlideIndex > 0) {
+                stopTimer();
+                appState.currentSlideIndex--;
+                persistAndBroadcast(true);
+                renderAll();
+            }
+        }
+
+        function nextSlide() {
+            if (appState.currentSlideIndex < appState.slides.length) {
+                stopTimer();
+                appState.currentSlideIndex++;
+                persistAndBroadcast(true);
+                renderAll();
+            }
+        }
+
+        function toggleHideResults() {
+            if (isLeaderboardSlide()) return;
+            const slide = appState.slides[appState.currentSlideIndex];
+            slide.resultsHidden = !slide.resultsHidden;
+            persistAndBroadcast(true);
+            renderAll();
+        }
+
+        function toggleVotingLock() {
+            if (isLeaderboardSlide()) return;
+            const slide = appState.slides[appState.currentSlideIndex];
+            slide.votingLocked = !slide.votingLocked;
+            if (slide.votingLocked) stopTimer();
+            persistAndBroadcast(true);
+            renderAll();
+        }
+
+        function toggleRevealAnswer() {
+            if (isLeaderboardSlide()) return;
+            const slide = appState.slides[appState.currentSlideIndex];
+            slide.revealed = !slide.revealed;
+            if (slide.revealed) {
+                slide.resultsHidden = false;
+                // Automatically make sure live standings panel is visible when revealing answer
+                appState.showLiveStandings = true;
+                stopTimer();
+            }
+            persistAndBroadcast(true);
+            renderAll();
+        }
+
+        function toggleChartLayout() {
+            appState.chartLayout = appState.chartLayout === "vertical" ? "horizontal" : "vertical";
+            persistAndBroadcast();
+            renderPresenter();
+        }
+
+        function simulateAudienceVotes() {
+            if (isLeaderboardSlide()) return;
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (slide.votingLocked) {
+                showToast("🔒", appState.lang === "pl" ? "Otwórz głosowanie, aby dodać głosy!" : "Unlock voting first!");
+                return;
+            }
+
+            if (!Array.isArray(slide.voters)) slide.voters = [];
+
+            const demoNames = [
+                "Anna (Kraków R&D)", "Piotr M.", "Kasia W.", "Tomasz (TETRA)",
+                "Magda S.", "Marek (ASTRO)", "Karolina", "Paweł (QA)"
+            ];
+
+            let step = 0;
+            const simInterval = setInterval(() => {
+                if (step >= demoNames.length) {
+                    clearInterval(simInterval);
+                    persistAndBroadcast(true);
+                    return;
+                }
+                const botName = demoNames[step];
+                const botId = "bot_" + botName;
+
+                // Skip if this demo player already voted on this slide
+                if (!slide.voters.some(v => v.id === botId)) {
+                    const roll = Math.random();
+                    const chosenIdx = roll < 0.6 ? slide.correctIndex : Math.floor(Math.random() * slide.options.length);
+                    const pts = chosenIdx === slide.correctIndex ? (780 + Math.floor(Math.random() * 210)) : 0;
+
+                    slide.votes[chosenIdx] = (slide.votes[chosenIdx] || 0) + 1;
+                    slide.voters.push({
+                        id: botId,
+                        name: botName,
+                        optionIndex: chosenIdx,
+                        pts
+                    });
+
+                    let bot = appState.leaderboard.find(p => p.id === botId || p.name === botName);
+                    if (!bot) {
+                        bot = { id: botId, name: botName, score: 0, lastGain: 0, lastSlideId: "", isBot: true };
+                        appState.leaderboard.push(bot);
+                    }
+                    bot.score += pts;
+                    bot.lastGain = pts;
+                    bot.lastSlideId = slide.id;
+                }
+
+                if (Math.random() < 0.45) {
+                    const emojis = ["❤️", "👍", "🎉", "🚀", "📡"];
+                    spawnFloatingEmoji(emojis[Math.floor(Math.random() * emojis.length)]);
+                }
+
+                step++;
+                persistAndBroadcast(false);
+                renderAll();
+            }, 130);
+        }
+
+        function toggleTimer() {
+            if (timerRunning) stopTimer();
+            else startTimer(25);
+        }
+
+        function startTimer(seconds) {
+            if (isLeaderboardSlide()) return;
+            stopTimer();
+            timerSeconds = seconds;
+            timerRunning = true;
+            const timerBtn = document.getElementById("timerBtn");
+            timerBtn.classList.remove("bg-slate-800/90", "text-slate-200");
+            timerBtn.classList.add("bg-rose-600", "text-white", "border-rose-400");
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerUI();
+                if (timerSeconds <= 0) {
+                    stopTimer();
+                    const slide = appState.slides[appState.currentSlideIndex];
+                    if (slide) {
+                        slide.votingLocked = true;
+                        persistAndBroadcast(true);
+                        renderAll();
+                        showToast("⏱️", appState.lang === "pl" ? "Czas minął! Głosowanie zamknięte." : "Time's up! Voting closed.");
+                    }
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            timerRunning = false;
+            timerSeconds = 25;
+            const timerBtn = document.getElementById("timerBtn");
+            if (timerBtn) {
+                timerBtn.classList.add("bg-slate-800/90", "text-slate-200");
+                timerBtn.classList.remove("bg-rose-600", "text-white", "border-rose-400");
+            }
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const el = document.getElementById("timerDisplay");
+            if (el) el.textContent = `${timerSeconds}s`;
+        }
+
+        function sendReaction(emoji) {
+            if (appState.isDedicatedParticipantUrl || localPlayer.isRemoteClient) {
+                const cleanPin = String(localPlayer.joinedRoom || appState.roomCode).replace(/\D/g, "");
+                const pkt = createPacket("REACTION", { emoji });
+                publishPacketEverywhere(cleanPin, pkt, false);
+                if (syncChannel) {
+                    syncChannel.postMessage({ type: "REACTION", emoji });
+                }
+                showToast(emoji, "Wysłano reakcję na ekran główny!");
+                return;
+            }
+            spawnFloatingEmoji(emoji);
+            if (syncChannel) {
+                syncChannel.postMessage({ type: "REACTION", emoji });
+            }
+        }
+
+        function spawnFloatingEmoji(emoji) {
+            const layer = document.getElementById("reactionsLayer");
+            if (!layer) return;
+            const node = document.createElement("div");
+            node.className = "floating-reaction";
+            node.textContent = emoji;
+            const rightOffset = 24 + Math.floor(Math.random() * 160);
+            node.style.right = `${rightOffset}px`;
+            layer.appendChild(node);
+            setTimeout(() => node.remove(), 2700);
+        }
+
+        /* =========================================================================
+           8. SLIDE EDITOR WORKSPACE
+           ========================================================================= */
+        function renderEditor() {
+            const listEl = document.getElementById("editorSlideList");
+            const formEl = document.getElementById("editorFormContainer");
+            if (!listEl || !formEl) return;
+
+            if (appState.editorSelectedIndex >= appState.slides.length) {
+                appState.editorSelectedIndex = Math.max(0, appState.slides.length - 1);
+            }
+
+            listEl.innerHTML = appState.slides.map((s, idx) => {
+                const isSelected = idx === appState.editorSelectedIndex;
+                return `
+                    <div onclick="selectEditorSlide(${idx})"
+                        class="cursor-pointer p-3.5 rounded-2xl border transition flex items-start justify-between gap-2 ${
+                            isSelected
+                                ? 'bg-sky-500/15 border-sky-400 shadow-sm'
+                                : 'bg-[#07101f]/80 hover:bg-slate-800/80 border-slate-800'
+                        }">
+                        <div class="min-w-0">
+                            <span class="font-mono-tech text-[10px] font-black uppercase tracking-wider ${isSelected ? 'text-sky-400' : 'text-slate-500'}">Slide ${idx + 1}</span>
+                            <p class="text-xs font-bold text-slate-100 line-clamp-2 mt-0.5">${escapeHtml(s.question)}</p>
+                        </div>
+                        ${appState.slides.length > 1 ? `
+                            <button onclick="event.stopPropagation(); deleteSlide(${idx})" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition" title="Usuń slajd">
+                                ✕
+                            </button>
+                        ` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            const slide = appState.slides[appState.editorSelectedIndex];
+            if (!slide) return;
+
+            const optionsInputs = slide.options.map((opt, oIdx) => `
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="setEditorCorrectOption(${oIdx})"
+                        class="font-mono-tech w-9 h-9 rounded-xl font-black text-xs shrink-0 transition flex items-center justify-center border-2 ${
+                            slide.correctIndex === oIdx
+                                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
+                                : 'bg-[#07101f] text-slate-300 border-slate-700 hover:border-emerald-400'
+                        }"
+                        title="Oznacz jako poprawną odpowiedź">
+                        ${slide.correctIndex === oIdx ? "✓" : OPTION_LETTERS[oIdx]}
+                    </button>
+                    <input type="text" value="${escapeHtml(opt)}"
+                        oninput="updateSlideOption(${oIdx}, this.value)"
+                        class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-700 bg-[#07101f] text-xs sm:text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        placeholder="Opcja ${OPTION_LETTERS[oIdx]}">
+                    ${slide.options.length > 2 ? `
+                        <button type="button" onclick="removeSlideOption(${oIdx})" class="p-2 text-slate-500 hover:text-rose-400 rounded-xl transition" title="Usuń wariant">✕</button>
+                    ` : ""}
+                </div>
+            `).join("");
+
+            formEl.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+                    <div>
+                        <span class="font-mono-tech text-xs font-black uppercase tracking-wider text-sky-400">Edycja slajdu ${appState.editorSelectedIndex + 1}</span>
+                        <h3 class="text-lg font-extrabold text-white">Treść pytania i odpowiedzi</h3>
+                    </div>
+                    <button onclick="jumpToSlideInPresenter(${appState.editorSelectedIndex})" class="px-3.5 py-2 rounded-xl bg-[#0082f3] hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm">
+                        ▶ Pokaż na żywo
+                    </button>
+                </div>
+
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Pytanie (Question)</label>
+                        <input type="text" value="${escapeHtml(slide.question)}"
+                            oninput="updateSlideQuestion(this.value)"
+                            class="w-full px-4 py-3 rounded-2xl border border-slate-700 bg-[#07101f] text-sm sm:text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-bold text-slate-300">Warianty odpowiedzi (kliknij literę po lewej, aby wskazać poprawną ✓)</label>
+                            ${slide.options.length < 5 ? `
+                                <button type="button" onclick="addSlideOption()" class="text-xs font-bold text-sky-400 hover:text-sky-300">+ Dodaj opcję</button>
+                            ` : ""}
+                        </div>
+                        <div class="space-y-2.5">
+                            ${optionsInputs}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Wyjaśnienie / Kontekst historyczny Motorola Solutions</label>
+                        <textarea rows="3" oninput="updateSlideExplanation(this.value)"
+                            class="w-full px-4 py-2.5 rounded-2xl border border-slate-700 bg-[#07101f] text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500">${escapeHtml(slide.explanation || "")}</textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectEditorSlide(idx) {
+            appState.editorSelectedIndex = idx;
+            renderEditor();
+        }
+
+        function updateSlideQuestion(val) {
+            appState.slides[appState.editorSelectedIndex].question = val;
+            persistAndBroadcast();
+            const listEl = document.getElementById("editorSlideList");
+            if (listEl) {
+                const paragraphs = listEl.querySelectorAll("p");
+                if (paragraphs[appState.editorSelectedIndex]) {
+                    paragraphs[appState.editorSelectedIndex].textContent = val;
+                }
+            }
+        }
+
+        function updateSlideOption(optIdx, val) {
+            appState.slides[appState.editorSelectedIndex].options[optIdx] = val;
+            persistAndBroadcast();
+        }
+
+        function setEditorCorrectOption(optIdx) {
+            appState.slides[appState.editorSelectedIndex].correctIndex = optIdx;
+            persistAndBroadcast();
+            renderEditor();
+        }
+
+        function addSlideOption() {
+            const slide = appState.slides[appState.editorSelectedIndex];
+            if (slide.options.length >= 5) return;
+            slide.options.push(`Option ${OPTION_LETTERS[slide.options.length]}`);
+            slide.votes.push(0);
+            persistAndBroadcast();
+            renderEditor();
+        }
+
+        function removeSlideOption(optIdx) {
+            const slide = appState.slides[appState.editorSelectedIndex];
+            if (slide.options.length <= 2) return;
+            slide.options.splice(optIdx, 1);
+            slide.votes.splice(optIdx, 1);
+            if (slide.correctIndex >= slide.options.length) slide.correctIndex = 0;
+            persistAndBroadcast();
+            renderEditor();
+        }
+
+        function updateSlideExplanation(val) {
+            appState.slides[appState.editorSelectedIndex].explanation = val;
+            persistAndBroadcast();
+        }
+
+        function addNewQuestionSlide() {
+            const newSlide = {
+                id: "msi-q-" + Date.now(),
+                question: "New Motorola Solutions Question?",
+                options: ["Option A", "Option B", "Option C", "Option D"],
+                correctIndex: 0,
+                votes: [0, 0, 0, 0],
+                voters: [],
+                revealed: false,
+                resultsHidden: false,
+                votingLocked: false,
+                explanation: "Add explanation or context shown when the answer is revealed."
+            };
+            appState.slides.push(newSlide);
+            appState.editorSelectedIndex = appState.slides.length - 1;
+            persistAndBroadcast();
+            renderEditor();
+            showToast("✨", appState.lang === "pl" ? "Dodano nowe pytanie!" : "Added new question!");
+        }
+
+        function deleteSlide(idx) {
+            if (appState.slides.length <= 1) return;
+            appState.slides.splice(idx, 1);
+            if (appState.currentSlideIndex >= appState.slides.length) {
+                appState.currentSlideIndex = appState.slides.length - 1;
+            }
+            appState.editorSelectedIndex = Math.max(0, idx - 1);
+            persistAndBroadcast();
+            renderEditor();
+        }
+
+        function jumpToSlideInPresenter(idx) {
+            appState.currentSlideIndex = idx;
+            persistAndBroadcast(true);
+            setWorkspaceMode(window.innerWidth >= 1024 ? "split" : "presenter");
+        }
+
+        /* =========================================================================
+           9. MODALS, REAL QR CODE GENERATOR & CLEAN STANDALONE EXPORT
+           ========================================================================= */
+        function renderQrCodeInModal() {
+            const qrContainer = document.getElementById("realQrCodeCanvas");
+            const urlPreview = document.getElementById("qrEncodedUrlPreview");
+            const sandboxBox = document.getElementById("sandboxNoticeBox");
+            const customInput = document.getElementById("customHostUrlInput");
+
+            if (!qrContainer) return;
+
+            const baseUrl = getEffectiveBaseUrl();
+            const isSandbox = !baseUrl;
+
+            if (sandboxBox) {
+                sandboxBox.classList.toggle("hidden", !isSandbox);
+            }
+            if (customInput && document.activeElement !== customInput) {
+                customInput.value = appState.customPublicUrl || (!isSandboxedEnvironment() ? (window.location.origin + window.location.pathname) : "");
+            }
+
+            const targetUrl = getParticipantJoinUrl();
+            qrContainer.innerHTML = "";
+
+            if (typeof QRCode !== "undefined") {
+                new QRCode(qrContainer, {
+                    text: targetUrl,
+                    width: 184,
+                    height: 184,
+                    colorDark: "#061020",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                qrContainer.innerHTML = `<p class="text-xs text-slate-800 p-4">Kod PIN: <strong>${formatPin(appState.roomCode)}</strong></p>`;
+            }
+
+            if (urlPreview) {
+                urlPreview.textContent = isSandbox
+                    ? "Wklej publiczny link powyżej lub otwórz grę na GitHub Pages, aby aktywować docelowy kod QR"
+                    : targetUrl;
+            }
+            updateNetworkBadges();
+        }
+
+        function updateCustomPublicUrl(val) {
+            appState.customPublicUrl = val.trim();
+            persistAndBroadcast();
+            renderQrCodeInModal();
+        }
+
+        function copyTextFallback(text) {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+            } catch (err) {}
+            document.body.removeChild(tempInput);
+        }
+
+        function copyParticipantLink() {
+            const base = getEffectiveBaseUrl();
+            if (!base) {
+                showToast("ℹ️", "Najpierw pobierz plik .html i wrzuć go na GitHub Pages lub wklej publiczny URL powyżej.");
+                return;
+            }
+            copyTextFallback(getParticipantJoinUrl());
+            showToast("🔗", "Skopiowano link do głosowania dla uczestników!");
+        }
+
+        function downloadStandaloneHtml() {
+            const clone = document.documentElement.cloneNode(true);
+
+            clone.querySelectorAll("meta[http-equiv], base").forEach(el => el.remove());
+            clone.querySelectorAll("script:not([data-menti])").forEach(el => el.remove());
+            clone.querySelectorAll("style:not(#appCustomStyles)").forEach(el => el.remove());
+
+            ["#qrModal", "#resetModal", "#sandboxNoticeBox", "#editorWorkspace"].forEach(sel => {
+                const el = clone.querySelector(sel);
+                if (el) el.classList.add("hidden");
+            });
+            ["#liveWorkspace", "#workspaceModeNav", "#resetSessionBtn", "#phoneFrameNotch"].forEach(sel => {
+                const el = clone.querySelector(sel);
+                if (el) el.classList.remove("hidden");
+            });
+
+            ["#realQrCodeCanvas", "#qrEncodedUrlPreview", "#reactionsLayer", "#presenterSlideBody", "#participantBody", "#editorSlideList", "#editorFormContainer"].forEach(sel => {
+                const el = clone.querySelector(sel);
+                if (el) el.innerHTML = "";
+            });
+
+            const customUrlInput = clone.querySelector("#customHostUrlInput");
+            if (customUrlInput) customUrlInput.removeAttribute("value");
+
+            const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "index.html";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast("⬇️", "Pobrano czysty plik index.html w motywie Motorola Solutions!");
+        }
+
+        function openQrModal() {
+            document.getElementById("qrModal").classList.remove("hidden");
+            renderQrCodeInModal();
+        }
+
+        function closeQrModal() {
+            document.getElementById("qrModal").classList.add("hidden");
+        }
+
+        function openResetModal() {
+            document.getElementById("resetModal").classList.remove("hidden");
+        }
+
+        function closeResetModal() {
+            document.getElementById("resetModal").classList.add("hidden");
+        }
+
+        function confirmResetSession() {
+            stopTimer();
+            appState.slides.forEach(s => {
+                s.votes = s.options.map(() => 0);
+                s.voters = [];
+                s.revealed = false;
+                s.resultsHidden = false;
+                s.votingLocked = false;
+            });
+            appState.leaderboard = [];
+            appState.currentSlideIndex = 0;
+            votedPlayersBySlide = {};
+            localPlayer.score = 0;
+            localPlayer.answers = {};
+            persistAndBroadcast(true);
+            closeResetModal();
+            renderAll();
+            showToast("🔄", appState.lang === "pl" ? "Zresetowano wyniki i ranking sesji!" : "Session votes & ranking reset!");
+        }
+
+        function copyJoinCode() {
+            copyTextFallback(formatPin(appState.roomCode));
+            showToast("📋", appState.lang === "pl" ? `Skopiowano kod PIN: ${formatPin(appState.roomCode)}` : `Copied PIN: ${formatPin(appState.roomCode)}`);
+        }
+
+        let toastTimeout = null;
+        function showToast(icon, message) {
+            const toast = document.getElementById("toastNotification");
+            document.getElementById("toastIcon").textContent = icon;
+            document.getElementById("toastText").textContent = message;
+            toast.classList.remove("opacity-0", "translate-y-2");
+            toast.classList.add("opacity-100", "translate-y-0");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-2");
+                toast.classList.remove("opacity-100", "translate-y-0");
+            }, 2800);
+        }
+
+        function renderAll() {
+            renderPresenter();
+            renderParticipant();
+            if (appState.mode === "editor") {
+                renderEditor();
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (appState.mode === "editor" || appState.mode === "participant" || appState.isDedicatedParticipantUrl) return;
+            if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+
+            if (e.key === "ArrowRight") nextSlide();
+            else if (e.key === "ArrowLeft") prevSlide();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState !== "visible") return;
+            if (appState.isDedicatedParticipantUrl && localPlayer.joined && localPlayer.joinedRoom) {
+                const cleanPin = String(localPlayer.joinedRoom).replace(/\D/g, "");
+                if (countConnectedRelays() === 0) {
+                    connectParticipantToRemoteHost(cleanPin, localPlayer.name);
+                } else {
+                    const reqPkt = createPacket("REQUEST_STATE", { playerId: localPlayer.id });
+                    publishPacketEverywhere(cleanPin, reqPkt, false);
+                }
+            } else if (!appState.isDedicatedParticipantUrl) {
+                if (countConnectedRelays() === 0) {
+                    initPresenterPeerHost();
+                } else {
+                    scheduleCloudStateBroadcast(true);
+                }
+            }
+        });
+
+        /* Initialize Application */
+        window.onload = function () {
+            window.addEventListener("beforeunload", () => {
+                closeCloudConnections();
+            });
+
+            closeQrModal();
+            closeResetModal();
+            loadSavedState();
+            ensureSlideVotersArray(appState.slides);
+            applyTranslations();
+
+            const params = new URLSearchParams(window.location.search);
+            const urlRoom = params.get("room");
+            const urlMode = params.get("mode");
+
+            if (urlRoom || urlMode === "participant") {
+                appState.isDedicatedParticipantUrl = true;
+                if (urlRoom) {
+                    const cleanUrlPin = urlRoom.replace(/\D/g, "");
+                    appState.roomCode = cleanUrlPin;
+                    if (localPlayer.joinedRoom !== cleanUrlPin) {
+                        localPlayer.joined = false;
+                        localPlayer.joinedRoom = cleanUrlPin;
+                        localPlayer.score = 0;
+                        localPlayer.answers = {};
+                    }
+                }
+                const nav = document.getElementById("workspaceModeNav");
+                if (nav) nav.classList.add("hidden");
+                const resetBtn = document.getElementById("resetSessionBtn");
+                if (resetBtn) resetBtn.classList.add("hidden");
+
+                const phoneOuter = document.getElementById("phoneFrameOuter");
+                if (phoneOuter) {
+                    phoneOuter.className = "w-full max-w-md bg-[#0b1528] rounded-3xl shadow-2xl border border-sky-500/30 flex flex-col min-h-[calc(100vh-6.5rem)] overflow-hidden";
+                }
+                const phoneNotch = document.getElementById("phoneFrameNotch");
+                if (phoneNotch) phoneNotch.classList.add("hidden");
+                const phoneScreen = document.getElementById("phoneFrameScreen");
+                if (phoneScreen) {
+                    phoneScreen.className = "bg-[#0b1528] flex-1 flex flex-col justify-between overflow-hidden relative";
+                }
+
+                setWorkspaceMode("participant");
+
+                if (localPlayer.joined && localPlayer.joinedRoom && localPlayer.name) {
+                    connectParticipantToRemoteHost(localPlayer.joinedRoom, localPlayer.name);
+                }
+            } else {
+                initPresenterPeerHost();
+                setWorkspaceMode(appState.mode);
+                renderQrCodeInModal();
+            }
+        };
+    </script>
+</body>
+</html>
